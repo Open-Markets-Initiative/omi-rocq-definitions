@@ -384,6 +384,7 @@ Module MiaxOptionsComplexTopOfMarketV11.
       strategy_id : N;
       compact_price : N;
       compact_size : N;
+      reserved_2 : list byte;
       top_of_market_quote_condition : list byte;
     }.
 
@@ -393,6 +394,7 @@ Module MiaxOptionsComplexTopOfMarketV11.
       (strategy_id record < 256 ^ N.of_nat 4)%N /\
       (compact_price record < 256 ^ N.of_nat 2)%N /\
       (compact_size record < 256 ^ N.of_nat 2)%N /\
+      Datatypes.length (reserved_2 record) = 2 /\
       Datatypes.length (top_of_market_quote_condition record) = 1.
 
     Definition encode (record : t) : list byte :=
@@ -400,6 +402,7 @@ Module MiaxOptionsComplexTopOfMarketV11.
       encode_uint_le 4 (strategy_id record) ++
       encode_uint_le 2 (compact_price record) ++
       encode_uint_le 2 (compact_size record) ++
+      encode_bytes 2 (reserved_2 record) ++
       encode_bytes 1 (top_of_market_quote_condition record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -415,17 +418,21 @@ Module MiaxOptionsComplexTopOfMarketV11.
                   match decode_uint_le 2 bytes with
                   | None => None
                   | Some (compact_size_value, bytes) =>
-                      match decode_bytes 1 bytes with
+                      match decode_bytes 2 bytes with
                       | None => None
-                      | Some (top_of_market_quote_condition_value, bytes) =>
-                          Some ({| nanoseconds := nanoseconds_value; strategy_id := strategy_id_value; compact_price := compact_price_value; compact_size := compact_size_value; top_of_market_quote_condition := top_of_market_quote_condition_value |}, bytes)
+                      | Some (reserved_2_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (top_of_market_quote_condition_value, bytes) =>
+                              Some ({| nanoseconds := nanoseconds_value; strategy_id := strategy_id_value; compact_price := compact_price_value; compact_size := compact_size_value; reserved_2 := reserved_2_value; top_of_market_quote_condition := top_of_market_quote_condition_value |}, bytes)
+                          end
                       end
                   end
               end
           end
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 13.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 15.
     Proof.
       intros record. unfold encode.
       rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
@@ -435,7 +442,7 @@ Module MiaxOptionsComplexTopOfMarketV11.
       forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
     Proof.
       intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 bound_4]]]].
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 bound_5]]]]].
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_uint_le by exact bound_0.
@@ -443,6 +450,7 @@ Module MiaxOptionsComplexTopOfMarketV11.
       rewrite decode_encode_uint_le by exact bound_2.
       rewrite decode_encode_uint_le by exact bound_3.
       rewrite decode_encode_bytes by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
       destruct record. reflexivity.
     Qed.
 

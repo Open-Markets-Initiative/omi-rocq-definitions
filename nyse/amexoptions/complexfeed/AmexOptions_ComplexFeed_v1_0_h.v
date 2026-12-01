@@ -352,9 +352,10 @@ Module AmexOptionsComplexFeedV10H.
       prev_close_volume : N;
       price_resolution : N;
       round_lot : list byte;
-      reserved_2 : list byte;
-      second_reserved_2 : list byte;
-      third_reserved_2 : list byte;
+      mpv : N;
+      unit_of_trade : N;
+      late_close_eligible : N;
+      eth_eligible : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
@@ -372,9 +373,10 @@ Module AmexOptionsComplexFeedV10H.
       (prev_close_volume record < 256 ^ N.of_nat 4)%N /\
       (price_resolution record < 256 ^ N.of_nat 1)%N /\
       Datatypes.length (round_lot record) = 1 /\
-      Datatypes.length (reserved_2 record) = 2 /\
-      Datatypes.length (second_reserved_2 record) = 2 /\
-      Datatypes.length (third_reserved_2 record) = 2.
+      (mpv record < 256 ^ N.of_nat 2)%N /\
+      (unit_of_trade record < 256 ^ N.of_nat 2)%N /\
+      (late_close_eligible record < 256 ^ N.of_nat 1)%N /\
+      (eth_eligible record < 256 ^ N.of_nat 1)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (symbol_index record) ++
@@ -390,9 +392,10 @@ Module AmexOptionsComplexFeedV10H.
       encode_uint_le 4 (prev_close_volume record) ++
       encode_uint 1 (price_resolution record) ++
       encode_bytes 1 (round_lot record) ++
-      encode_bytes 2 (reserved_2 record) ++
-      encode_bytes 2 (second_reserved_2 record) ++
-      encode_bytes 2 (third_reserved_2 record).
+      encode_uint_le 2 (mpv record) ++
+      encode_uint_le 2 (unit_of_trade record) ++
+      encode_uint 1 (late_close_eligible record) ++
+      encode_uint 1 (eth_eligible record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
@@ -434,16 +437,20 @@ Module AmexOptionsComplexFeedV10H.
                                                       match decode_bytes 1 bytes with
                                                       | None => None
                                                       | Some (round_lot_value, bytes) =>
-                                                          match decode_bytes 2 bytes with
+                                                          match decode_uint_le 2 bytes with
                                                           | None => None
-                                                          | Some (reserved_2_value, bytes) =>
-                                                              match decode_bytes 2 bytes with
+                                                          | Some (mpv_value, bytes) =>
+                                                              match decode_uint_le 2 bytes with
                                                               | None => None
-                                                              | Some (second_reserved_2_value, bytes) =>
-                                                                  match decode_bytes 2 bytes with
+                                                              | Some (unit_of_trade_value, bytes) =>
+                                                                  match decode_uint 1 bytes with
                                                                   | None => None
-                                                                  | Some (third_reserved_2_value, bytes) =>
-                                                                      Some ({| symbol_index := symbol_index_value; symbol := symbol_value; reserved_1 := reserved_1_value; market_id := market_id_value; system_id := system_id_value; exchange_code := exchange_code_value; price_scale_code := price_scale_code_value; security_type := security_type_value; lot_size := lot_size_value; prev_close_price := prev_close_price_value; prev_close_volume := prev_close_volume_value; price_resolution := price_resolution_value; round_lot := round_lot_value; reserved_2 := reserved_2_value; second_reserved_2 := second_reserved_2_value; third_reserved_2 := third_reserved_2_value |}, bytes)
+                                                                  | Some (late_close_eligible_value, bytes) =>
+                                                                      match decode_uint 1 bytes with
+                                                                      | None => None
+                                                                      | Some (eth_eligible_value, bytes) =>
+                                                                          Some ({| symbol_index := symbol_index_value; symbol := symbol_value; reserved_1 := reserved_1_value; market_id := market_id_value; system_id := system_id_value; exchange_code := exchange_code_value; price_scale_code := price_scale_code_value; security_type := security_type_value; lot_size := lot_size_value; prev_close_price := prev_close_price_value; prev_close_volume := prev_close_volume_value; price_resolution := price_resolution_value; round_lot := round_lot_value; mpv := mpv_value; unit_of_trade := unit_of_trade_value; late_close_eligible := late_close_eligible_value; eth_eligible := eth_eligible_value |}, bytes)
+                                                                      end
                                                                   end
                                                               end
                                                           end
@@ -471,7 +478,7 @@ Module AmexOptionsComplexFeedV10H.
       forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
     Proof.
       intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 bound_15]]]]]]]]]]]]]]].
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 [bound_15 bound_16]]]]]]]]]]]]]]]].
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_uint_le by exact bound_0.
@@ -487,9 +494,10 @@ Module AmexOptionsComplexFeedV10H.
       rewrite decode_encode_uint_le by exact bound_10.
       rewrite decode_encode_uint by exact bound_11.
       rewrite decode_encode_bytes by exact bound_12.
-      rewrite decode_encode_bytes by exact bound_13.
-      rewrite decode_encode_bytes by exact bound_14.
-      rewrite decode_encode_bytes by exact bound_15.
+      rewrite decode_encode_uint_le by exact bound_13.
+      rewrite decode_encode_uint_le by exact bound_14.
+      rewrite decode_encode_uint by exact bound_15.
+      rewrite decode_encode_uint by exact bound_16.
       destruct record. reflexivity.
     Qed.
 
@@ -876,7 +884,7 @@ Module AmexOptionsComplexFeedV10H.
       series_index : N;
       series_seq_num : N;
       series_status : list byte;
-      market_state : list byte;
+      options_status_market_state : list byte;
       options_status_halt_condition : list byte;
     }.
 
@@ -887,7 +895,7 @@ Module AmexOptionsComplexFeedV10H.
       (series_index record < 256 ^ N.of_nat 4)%N /\
       (series_seq_num record < 256 ^ N.of_nat 4)%N /\
       Datatypes.length (series_status record) = 1 /\
-      Datatypes.length (market_state record) = 1 /\
+      Datatypes.length (options_status_market_state record) = 1 /\
       Datatypes.length (options_status_halt_condition record) = 1.
 
     Definition encode (record : t) : list byte :=
@@ -896,7 +904,7 @@ Module AmexOptionsComplexFeedV10H.
       encode_uint_le 4 (series_index record) ++
       encode_uint_le 4 (series_seq_num record) ++
       encode_bytes 1 (series_status record) ++
-      encode_bytes 1 (market_state record) ++
+      encode_bytes 1 (options_status_market_state record) ++
       encode_bytes 1 (options_status_halt_condition record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -917,11 +925,11 @@ Module AmexOptionsComplexFeedV10H.
                       | Some (series_status_value, bytes) =>
                           match decode_bytes 1 bytes with
                           | None => None
-                          | Some (market_state_value, bytes) =>
+                          | Some (options_status_market_state_value, bytes) =>
                               match decode_bytes 1 bytes with
                               | None => None
                               | Some (options_status_halt_condition_value, bytes) =>
-                                  Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; series_status := series_status_value; market_state := market_state_value; options_status_halt_condition := options_status_halt_condition_value |}, bytes)
+                                  Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; series_status := series_status_value; options_status_market_state := options_status_market_state_value; options_status_halt_condition := options_status_halt_condition_value |}, bytes)
                               end
                           end
                       end

@@ -1658,61 +1658,117 @@ Module ArcaOptionsDeepFeedV12F.
 
     (** An Options Order Execution message is sent when an order is partially or fully executed. *)
     Record t := {
+      source_time_ns : N;
       series_index : N;
       series_seq_num : N;
       order_id : N;
+      trade_id : N;
+      price : N;
+      volume : N;
+      printable_flag : N;
       reserved_1 : list byte;
+      trade_cond_1 : list byte;
+      reserved_3 : list byte;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
+      (source_time_ns record < 256 ^ N.of_nat 4)%N /\
       (series_index record < 256 ^ N.of_nat 4)%N /\
       (series_seq_num record < 256 ^ N.of_nat 4)%N /\
       (order_id record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (reserved_1 record) = 1.
+      (trade_id record < 256 ^ N.of_nat 4)%N /\
+      (price record < 256 ^ N.of_nat 4)%N /\
+      (volume record < 256 ^ N.of_nat 4)%N /\
+      (printable_flag record < 256 ^ N.of_nat 1)%N /\
+      Datatypes.length (reserved_1 record) = 1 /\
+      Datatypes.length (trade_cond_1 record) = 1 /\
+      Datatypes.length (reserved_3 record) = 3.
 
     Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (source_time_ns record) ++
       encode_uint_le 4 (series_index record) ++
       encode_uint_le 4 (series_seq_num record) ++
       encode_uint_le 8 (order_id record) ++
-      encode_bytes 1 (reserved_1 record).
+      encode_uint_le 4 (trade_id record) ++
+      encode_uint_le 4 (price record) ++
+      encode_uint_le 4 (volume record) ++
+      encode_uint 1 (printable_flag record) ++
+      encode_bytes 1 (reserved_1 record) ++
+      encode_bytes 1 (trade_cond_1 record) ++
+      encode_bytes 3 (reserved_3 record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
       | None => None
-      | Some (series_index_value, bytes) =>
+      | Some (source_time_ns_value, bytes) =>
           match decode_uint_le 4 bytes with
           | None => None
-          | Some (series_seq_num_value, bytes) =>
-              match decode_uint_le 8 bytes with
+          | Some (series_index_value, bytes) =>
+              match decode_uint_le 4 bytes with
               | None => None
-              | Some (order_id_value, bytes) =>
-                  match decode_bytes 1 bytes with
+              | Some (series_seq_num_value, bytes) =>
+                  match decode_uint_le 8 bytes with
                   | None => None
-                  | Some (reserved_1_value, bytes) =>
-                      Some ({| series_index := series_index_value; series_seq_num := series_seq_num_value; order_id := order_id_value; reserved_1 := reserved_1_value |}, bytes)
+                  | Some (order_id_value, bytes) =>
+                      match decode_uint_le 4 bytes with
+                      | None => None
+                      | Some (trade_id_value, bytes) =>
+                          match decode_uint_le 4 bytes with
+                          | None => None
+                          | Some (price_value, bytes) =>
+                              match decode_uint_le 4 bytes with
+                              | None => None
+                              | Some (volume_value, bytes) =>
+                                  match decode_uint 1 bytes with
+                                  | None => None
+                                  | Some (printable_flag_value, bytes) =>
+                                      match decode_bytes 1 bytes with
+                                      | None => None
+                                      | Some (reserved_1_value, bytes) =>
+                                          match decode_bytes 1 bytes with
+                                          | None => None
+                                          | Some (trade_cond_1_value, bytes) =>
+                                              match decode_bytes 3 bytes with
+                                              | None => None
+                                              | Some (reserved_3_value, bytes) =>
+                                                  Some ({| source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; order_id := order_id_value; trade_id := trade_id_value; price := price_value; volume := volume_value; printable_flag := printable_flag_value; reserved_1 := reserved_1_value; trade_cond_1 := trade_cond_1_value; reserved_3 := reserved_3_value |}, bytes)
+                                              end
+                                          end
+                                      end
+                                  end
+                              end
+                          end
+                      end
                   end
               end
           end
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 17.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 38.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
+      rewrite !length_app, !encode_uint_le_length, !encode_uint_length, !encode_bytes_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
       forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
     Proof.
       intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 bound_3]]].
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 bound_10]]]]]]]]]].
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_uint_le by exact bound_0.
       rewrite decode_encode_uint_le by exact bound_1.
       rewrite decode_encode_uint_le by exact bound_2.
-      rewrite decode_encode_bytes by exact bound_3.
+      rewrite decode_encode_uint_le by exact bound_3.
+      rewrite decode_encode_uint_le by exact bound_4.
+      rewrite decode_encode_uint_le by exact bound_5.
+      rewrite decode_encode_uint_le by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
+      rewrite decode_encode_bytes by exact bound_8.
+      rewrite decode_encode_bytes by exact bound_9.
+      rewrite decode_encode_bytes by exact bound_10.
       destruct record. reflexivity.
     Qed.
 
@@ -1840,6 +1896,7 @@ Module ArcaOptionsDeepFeedV12F.
 
     (** Options Imbalance messages are published once a second during opening and re-opening auctions to update price and volume information. *)
     Record t := {
+      source_time : N;
       source_time_ns : N;
       series_index : N;
       series_seq_num : N;
@@ -1861,6 +1918,7 @@ Module ArcaOptionsDeepFeedV12F.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
+      (source_time record < 256 ^ N.of_nat 4)%N /\
       (source_time_ns record < 256 ^ N.of_nat 4)%N /\
       (series_index record < 256 ^ N.of_nat 4)%N /\
       (series_seq_num record < 256 ^ N.of_nat 4)%N /\
@@ -1880,6 +1938,7 @@ Module ArcaOptionsDeepFeedV12F.
       (auction_status record < 256 ^ N.of_nat 1)%N.
 
     Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (source_time record) ++
       encode_uint_le 4 (source_time_ns record) ++
       encode_uint_le 4 (series_index record) ++
       encode_uint_le 4 (series_seq_num record) ++
@@ -1901,56 +1960,60 @@ Module ArcaOptionsDeepFeedV12F.
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
       | None => None
-      | Some (source_time_ns_value, bytes) =>
+      | Some (source_time_value, bytes) =>
           match decode_uint_le 4 bytes with
           | None => None
-          | Some (series_index_value, bytes) =>
+          | Some (source_time_ns_value, bytes) =>
               match decode_uint_le 4 bytes with
               | None => None
-              | Some (series_seq_num_value, bytes) =>
-                  match decode_bytes 4 bytes with
+              | Some (series_index_value, bytes) =>
+                  match decode_uint_le 4 bytes with
                   | None => None
-                  | Some (reserved_4_value, bytes) =>
-                      match decode_uint_le 4 bytes with
+                  | Some (series_seq_num_value, bytes) =>
+                      match decode_bytes 4 bytes with
                       | None => None
-                      | Some (paired_qty_value, bytes) =>
+                      | Some (reserved_4_value, bytes) =>
                           match decode_uint_le 4 bytes with
                           | None => None
-                          | Some (total_imbalance_qty_value, bytes) =>
+                          | Some (paired_qty_value, bytes) =>
                               match decode_uint_le 4 bytes with
                               | None => None
-                              | Some (market_imbalance_qty_value, bytes) =>
-                                  match decode_bytes 2 bytes with
+                              | Some (total_imbalance_qty_value, bytes) =>
+                                  match decode_uint_le 4 bytes with
                                   | None => None
-                                  | Some (reserved_2_value, bytes) =>
-                                      match decode_bytes 1 bytes with
+                                  | Some (market_imbalance_qty_value, bytes) =>
+                                      match decode_bytes 2 bytes with
                                       | None => None
-                                      | Some (auction_type_value, bytes) =>
+                                      | Some (reserved_2_value, bytes) =>
                                           match decode_bytes 1 bytes with
                                           | None => None
-                                          | Some (imbalance_side_value, bytes) =>
-                                              match decode_uint_le 4 bytes with
+                                          | Some (auction_type_value, bytes) =>
+                                              match decode_bytes 1 bytes with
                                               | None => None
-                                              | Some (continuous_book_clearing_price_value, bytes) =>
+                                              | Some (imbalance_side_value, bytes) =>
                                                   match decode_uint_le 4 bytes with
                                                   | None => None
-                                                  | Some (auction_interest_clearing_price_value, bytes) =>
-                                                      match decode_bytes 4 bytes with
+                                                  | Some (continuous_book_clearing_price_value, bytes) =>
+                                                      match decode_uint_le 4 bytes with
                                                       | None => None
-                                                      | Some (second_reserved_4_value, bytes) =>
-                                                          match decode_uint_le 4 bytes with
+                                                      | Some (auction_interest_clearing_price_value, bytes) =>
+                                                          match decode_bytes 4 bytes with
                                                           | None => None
-                                                          | Some (indicative_match_price_value, bytes) =>
+                                                          | Some (second_reserved_4_value, bytes) =>
                                                               match decode_uint_le 4 bytes with
                                                               | None => None
-                                                              | Some (upper_collar_value, bytes) =>
+                                                              | Some (indicative_match_price_value, bytes) =>
                                                                   match decode_uint_le 4 bytes with
                                                                   | None => None
-                                                                  | Some (lower_collar_value, bytes) =>
-                                                                      match decode_uint 1 bytes with
+                                                                  | Some (upper_collar_value, bytes) =>
+                                                                      match decode_uint_le 4 bytes with
                                                                       | None => None
-                                                                      | Some (auction_status_value, bytes) =>
-                                                                          Some ({| source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; reserved_4 := reserved_4_value; paired_qty := paired_qty_value; total_imbalance_qty := total_imbalance_qty_value; market_imbalance_qty := market_imbalance_qty_value; reserved_2 := reserved_2_value; auction_type := auction_type_value; imbalance_side := imbalance_side_value; continuous_book_clearing_price := continuous_book_clearing_price_value; auction_interest_clearing_price := auction_interest_clearing_price_value; second_reserved_4 := second_reserved_4_value; indicative_match_price := indicative_match_price_value; upper_collar := upper_collar_value; lower_collar := lower_collar_value; auction_status := auction_status_value |}, bytes)
+                                                                      | Some (lower_collar_value, bytes) =>
+                                                                          match decode_uint 1 bytes with
+                                                                          | None => None
+                                                                          | Some (auction_status_value, bytes) =>
+                                                                              Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; reserved_4 := reserved_4_value; paired_qty := paired_qty_value; total_imbalance_qty := total_imbalance_qty_value; market_imbalance_qty := market_imbalance_qty_value; reserved_2 := reserved_2_value; auction_type := auction_type_value; imbalance_side := imbalance_side_value; continuous_book_clearing_price := continuous_book_clearing_price_value; auction_interest_clearing_price := auction_interest_clearing_price_value; second_reserved_4 := second_reserved_4_value; indicative_match_price := indicative_match_price_value; upper_collar := upper_collar_value; lower_collar := lower_collar_value; auction_status := auction_status_value |}, bytes)
+                                                                          end
                                                                       end
                                                                   end
                                                               end
@@ -1969,7 +2032,7 @@ Module ArcaOptionsDeepFeedV12F.
           end
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 57.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 61.
     Proof.
       intros record. unfold encode.
       rewrite !length_app, !encode_uint_le_length, !encode_bytes_length, !encode_uint_length. reflexivity.
@@ -1979,26 +2042,27 @@ Module ArcaOptionsDeepFeedV12F.
       forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
     Proof.
       intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 [bound_15 bound_16]]]]]]]]]]]]]]]].
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 [bound_15 [bound_16 bound_17]]]]]]]]]]]]]]]]].
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_uint_le by exact bound_0.
       rewrite decode_encode_uint_le by exact bound_1.
       rewrite decode_encode_uint_le by exact bound_2.
-      rewrite decode_encode_bytes by exact bound_3.
-      rewrite decode_encode_uint_le by exact bound_4.
+      rewrite decode_encode_uint_le by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
       rewrite decode_encode_uint_le by exact bound_5.
       rewrite decode_encode_uint_le by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint_le by exact bound_7.
       rewrite decode_encode_bytes by exact bound_8.
       rewrite decode_encode_bytes by exact bound_9.
-      rewrite decode_encode_uint_le by exact bound_10.
+      rewrite decode_encode_bytes by exact bound_10.
       rewrite decode_encode_uint_le by exact bound_11.
-      rewrite decode_encode_bytes by exact bound_12.
-      rewrite decode_encode_uint_le by exact bound_13.
+      rewrite decode_encode_uint_le by exact bound_12.
+      rewrite decode_encode_bytes by exact bound_13.
       rewrite decode_encode_uint_le by exact bound_14.
       rewrite decode_encode_uint_le by exact bound_15.
-      rewrite decode_encode_uint by exact bound_16.
+      rewrite decode_encode_uint_le by exact bound_16.
+      rewrite decode_encode_uint by exact bound_17.
       destruct record. reflexivity.
     Qed.
 
@@ -2011,6 +2075,7 @@ Module ArcaOptionsDeepFeedV12F.
 
     (** See the Pillar Common Client Specification for details on Time Reference and Symbol/Series Index Mapping messages, and Order ID and Price field formats. *)
     Record t := {
+      source_time : N;
       source_time_ns : N;
       series_index : N;
       series_seq_num : N;
@@ -2025,6 +2090,7 @@ Module ArcaOptionsDeepFeedV12F.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
+      (source_time record < 256 ^ N.of_nat 4)%N /\
       (source_time_ns record < 256 ^ N.of_nat 4)%N /\
       (series_index record < 256 ^ N.of_nat 4)%N /\
       (series_seq_num record < 256 ^ N.of_nat 4)%N /\
@@ -2037,6 +2103,7 @@ Module ArcaOptionsDeepFeedV12F.
       Datatypes.length (cust_indicator record) = 1.
 
     Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (source_time record) ++
       encode_uint_le 4 (source_time_ns record) ++
       encode_uint_le 4 (series_index record) ++
       encode_uint_le 4 (series_seq_num record) ++
@@ -2051,156 +2118,38 @@ Module ArcaOptionsDeepFeedV12F.
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
       | None => None
-      | Some (source_time_ns_value, bytes) =>
+      | Some (source_time_value, bytes) =>
           match decode_uint_le 4 bytes with
           | None => None
-          | Some (series_index_value, bytes) =>
+          | Some (source_time_ns_value, bytes) =>
               match decode_uint_le 4 bytes with
               | None => None
-              | Some (series_seq_num_value, bytes) =>
-                  match decode_uint_le 8 bytes with
+              | Some (series_index_value, bytes) =>
+                  match decode_uint_le 4 bytes with
                   | None => None
-                  | Some (order_id_value, bytes) =>
-                      match decode_uint_le 4 bytes with
+                  | Some (series_seq_num_value, bytes) =>
+                      match decode_uint_le 8 bytes with
                       | None => None
-                      | Some (price_value, bytes) =>
+                      | Some (order_id_value, bytes) =>
                           match decode_uint_le 4 bytes with
                           | None => None
-                          | Some (volume_value, bytes) =>
-                              match decode_bytes 1 bytes with
-                              | None => None
-                              | Some (side_value, bytes) =>
-                                  match decode_bytes 5 bytes with
-                                  | None => None
-                                  | Some (firm_id_value, bytes) =>
-                                      match decode_bytes 1 bytes with
-                                      | None => None
-                                      | Some (reserved_1_value, bytes) =>
-                                          match decode_bytes 1 bytes with
-                                          | None => None
-                                          | Some (cust_indicator_value, bytes) =>
-                                              Some ({| source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; order_id := order_id_value; price := price_value; volume := volume_value; side := side_value; firm_id := firm_id_value; reserved_1 := reserved_1_value; cust_indicator := cust_indicator_value |}, bytes)
-                                          end
-                                      end
-                                  end
-                              end
-                          end
-                      end
-                  end
-              end
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 36.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 bound_9]]]]]]]]].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_uint_le by exact bound_0.
-      rewrite decode_encode_uint_le by exact bound_1.
-      rewrite decode_encode_uint_le by exact bound_2.
-      rewrite decode_encode_uint_le by exact bound_3.
-      rewrite decode_encode_uint_le by exact bound_4.
-      rewrite decode_encode_uint_le by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
-      rewrite decode_encode_bytes by exact bound_8.
-      rewrite decode_encode_bytes by exact bound_9.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
-
-  End OptionsAddOrderRefreshMessage.
-
-  Module OptionsSeriesRfqMessage.
-
-    (** The Request for outright series RFQ data is published for outright series. *)
-    Record t := {
-      source_time_ns : N;
-      series_index : N;
-      series_seq_num : N;
-      side : list byte;
-      type : list byte;
-      capacity : list byte;
-      total_quantity : N;
-      working_price : N;
-      participant : N;
-      auction_id : N;
-      rfq_status : list byte;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      (source_time_ns record < 256 ^ N.of_nat 4)%N /\
-      (series_index record < 256 ^ N.of_nat 4)%N /\
-      (series_seq_num record < 256 ^ N.of_nat 4)%N /\
-      Datatypes.length (side record) = 1 /\
-      Datatypes.length (type record) = 1 /\
-      Datatypes.length (capacity record) = 1 /\
-      (total_quantity record < 256 ^ N.of_nat 4)%N /\
-      (working_price record < 256 ^ N.of_nat 4)%N /\
-      (participant record < 256 ^ N.of_nat 4)%N /\
-      (auction_id record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (rfq_status record) = 1.
-
-    Definition encode (record : t) : list byte :=
-      encode_uint_le 4 (source_time_ns record) ++
-      encode_uint_le 4 (series_index record) ++
-      encode_uint_le 4 (series_seq_num record) ++
-      encode_bytes 1 (side record) ++
-      encode_bytes 1 (type record) ++
-      encode_bytes 1 (capacity record) ++
-      encode_uint_le 4 (total_quantity record) ++
-      encode_uint_le 4 (working_price record) ++
-      encode_uint_le 4 (participant record) ++
-      encode_uint_le 8 (auction_id record) ++
-      encode_bytes 1 (rfq_status record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint_le 4 bytes with
-      | None => None
-      | Some (source_time_ns_value, bytes) =>
-          match decode_uint_le 4 bytes with
-          | None => None
-          | Some (series_index_value, bytes) =>
-              match decode_uint_le 4 bytes with
-              | None => None
-              | Some (series_seq_num_value, bytes) =>
-                  match decode_bytes 1 bytes with
-                  | None => None
-                  | Some (side_value, bytes) =>
-                      match decode_bytes 1 bytes with
-                      | None => None
-                      | Some (type_value, bytes) =>
-                          match decode_bytes 1 bytes with
-                          | None => None
-                          | Some (capacity_value, bytes) =>
+                          | Some (price_value, bytes) =>
                               match decode_uint_le 4 bytes with
                               | None => None
-                              | Some (total_quantity_value, bytes) =>
-                                  match decode_uint_le 4 bytes with
+                              | Some (volume_value, bytes) =>
+                                  match decode_bytes 1 bytes with
                                   | None => None
-                                  | Some (working_price_value, bytes) =>
-                                      match decode_uint_le 4 bytes with
+                                  | Some (side_value, bytes) =>
+                                      match decode_bytes 5 bytes with
                                       | None => None
-                                      | Some (participant_value, bytes) =>
-                                          match decode_uint_le 8 bytes with
+                                      | Some (firm_id_value, bytes) =>
+                                          match decode_bytes 1 bytes with
                                           | None => None
-                                          | Some (auction_id_value, bytes) =>
+                                          | Some (reserved_1_value, bytes) =>
                                               match decode_bytes 1 bytes with
                                               | None => None
-                                              | Some (rfq_status_value, bytes) =>
-                                                  Some ({| source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; side := side_value; type := type_value; capacity := capacity_value; total_quantity := total_quantity_value; working_price := working_price_value; participant := participant_value; auction_id := auction_id_value; rfq_status := rfq_status_value |}, bytes)
+                                              | Some (cust_indicator_value, bytes) =>
+                                                  Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; order_id := order_id_value; price := price_value; volume := volume_value; side := side_value; firm_id := firm_id_value; reserved_1 := reserved_1_value; cust_indicator := cust_indicator_value |}, bytes)
                                               end
                                           end
                                       end
@@ -2213,7 +2162,7 @@ Module ArcaOptionsDeepFeedV12F.
           end
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 36.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 40.
     Proof.
       intros record. unfold encode.
       rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
@@ -2229,14 +2178,145 @@ Module ArcaOptionsDeepFeedV12F.
       rewrite decode_encode_uint_le by exact bound_0.
       rewrite decode_encode_uint_le by exact bound_1.
       rewrite decode_encode_uint_le by exact bound_2.
-      rewrite decode_encode_bytes by exact bound_3.
+      rewrite decode_encode_uint_le by exact bound_3.
+      rewrite decode_encode_uint_le by exact bound_4.
+      rewrite decode_encode_uint_le by exact bound_5.
+      rewrite decode_encode_uint_le by exact bound_6.
+      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_bytes by exact bound_8.
+      rewrite decode_encode_bytes by exact bound_9.
+      rewrite decode_encode_bytes by exact bound_10.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End OptionsAddOrderRefreshMessage.
+
+  Module OptionsSeriesRfqMessage.
+
+    (** The Request for outright series RFQ data is published for outright series. *)
+    Record t := {
+      source_time : N;
+      source_time_ns : N;
+      series_index : N;
+      series_seq_num : N;
+      side : list byte;
+      type : list byte;
+      capacity : list byte;
+      total_quantity : N;
+      working_price : N;
+      participant : N;
+      auction_id : N;
+      rfq_status : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (source_time record < 256 ^ N.of_nat 4)%N /\
+      (source_time_ns record < 256 ^ N.of_nat 4)%N /\
+      (series_index record < 256 ^ N.of_nat 4)%N /\
+      (series_seq_num record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (side record) = 1 /\
+      Datatypes.length (type record) = 1 /\
+      Datatypes.length (capacity record) = 1 /\
+      (total_quantity record < 256 ^ N.of_nat 4)%N /\
+      (working_price record < 256 ^ N.of_nat 4)%N /\
+      (participant record < 256 ^ N.of_nat 4)%N /\
+      (auction_id record < 256 ^ N.of_nat 8)%N /\
+      Datatypes.length (rfq_status record) = 1.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (source_time record) ++
+      encode_uint_le 4 (source_time_ns record) ++
+      encode_uint_le 4 (series_index record) ++
+      encode_uint_le 4 (series_seq_num record) ++
+      encode_bytes 1 (side record) ++
+      encode_bytes 1 (type record) ++
+      encode_bytes 1 (capacity record) ++
+      encode_uint_le 4 (total_quantity record) ++
+      encode_uint_le 4 (working_price record) ++
+      encode_uint_le 4 (participant record) ++
+      encode_uint_le 8 (auction_id record) ++
+      encode_bytes 1 (rfq_status record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint_le 4 bytes with
+      | None => None
+      | Some (source_time_value, bytes) =>
+          match decode_uint_le 4 bytes with
+          | None => None
+          | Some (source_time_ns_value, bytes) =>
+              match decode_uint_le 4 bytes with
+              | None => None
+              | Some (series_index_value, bytes) =>
+                  match decode_uint_le 4 bytes with
+                  | None => None
+                  | Some (series_seq_num_value, bytes) =>
+                      match decode_bytes 1 bytes with
+                      | None => None
+                      | Some (side_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (type_value, bytes) =>
+                              match decode_bytes 1 bytes with
+                              | None => None
+                              | Some (capacity_value, bytes) =>
+                                  match decode_uint_le 4 bytes with
+                                  | None => None
+                                  | Some (total_quantity_value, bytes) =>
+                                      match decode_uint_le 4 bytes with
+                                      | None => None
+                                      | Some (working_price_value, bytes) =>
+                                          match decode_uint_le 4 bytes with
+                                          | None => None
+                                          | Some (participant_value, bytes) =>
+                                              match decode_uint_le 8 bytes with
+                                              | None => None
+                                              | Some (auction_id_value, bytes) =>
+                                                  match decode_bytes 1 bytes with
+                                                  | None => None
+                                                  | Some (rfq_status_value, bytes) =>
+                                                      Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; series_index := series_index_value; series_seq_num := series_seq_num_value; side := side_value; type := type_value; capacity := capacity_value; total_quantity := total_quantity_value; working_price := working_price_value; participant := participant_value; auction_id := auction_id_value; rfq_status := rfq_status_value |}, bytes)
+                                                  end
+                                              end
+                                          end
+                                      end
+                                  end
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 40.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 bound_11]]]]]]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint_le by exact bound_0.
+      rewrite decode_encode_uint_le by exact bound_1.
+      rewrite decode_encode_uint_le by exact bound_2.
+      rewrite decode_encode_uint_le by exact bound_3.
       rewrite decode_encode_bytes by exact bound_4.
       rewrite decode_encode_bytes by exact bound_5.
-      rewrite decode_encode_uint_le by exact bound_6.
+      rewrite decode_encode_bytes by exact bound_6.
       rewrite decode_encode_uint_le by exact bound_7.
       rewrite decode_encode_uint_le by exact bound_8.
       rewrite decode_encode_uint_le by exact bound_9.
-      rewrite decode_encode_bytes by exact bound_10.
+      rewrite decode_encode_uint_le by exact bound_10.
+      rewrite decode_encode_bytes by exact bound_11.
       destruct record. reflexivity.
     Qed.
 
@@ -2522,6 +2602,7 @@ Module ArcaOptionsDeepFeedV12F.
 
     (** The outright series summary message is published every 60 seconds, on a separate multicast channel from the main feed. *)
     Record t := {
+      source_time : N;
       source_time_ns : N;
       series_index : N;
       high_price : N;
@@ -2533,6 +2614,7 @@ Module ArcaOptionsDeepFeedV12F.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
+      (source_time record < 256 ^ N.of_nat 4)%N /\
       (source_time_ns record < 256 ^ N.of_nat 4)%N /\
       (series_index record < 256 ^ N.of_nat 4)%N /\
       (high_price record < 256 ^ N.of_nat 4)%N /\
@@ -2542,6 +2624,7 @@ Module ArcaOptionsDeepFeedV12F.
       (total_volume record < 256 ^ N.of_nat 4)%N.
 
     Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (source_time record) ++
       encode_uint_le 4 (source_time_ns record) ++
       encode_uint_le 4 (series_index record) ++
       encode_uint_le 4 (high_price record) ++
@@ -2553,26 +2636,30 @@ Module ArcaOptionsDeepFeedV12F.
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
       | None => None
-      | Some (source_time_ns_value, bytes) =>
+      | Some (source_time_value, bytes) =>
           match decode_uint_le 4 bytes with
           | None => None
-          | Some (series_index_value, bytes) =>
+          | Some (source_time_ns_value, bytes) =>
               match decode_uint_le 4 bytes with
               | None => None
-              | Some (high_price_value, bytes) =>
+              | Some (series_index_value, bytes) =>
                   match decode_uint_le 4 bytes with
                   | None => None
-                  | Some (low_price_value, bytes) =>
+                  | Some (high_price_value, bytes) =>
                       match decode_uint_le 4 bytes with
                       | None => None
-                      | Some (open_value, bytes) =>
+                      | Some (low_price_value, bytes) =>
                           match decode_uint_le 4 bytes with
                           | None => None
-                          | Some (close_value, bytes) =>
+                          | Some (open_value, bytes) =>
                               match decode_uint_le 4 bytes with
                               | None => None
-                              | Some (total_volume_value, bytes) =>
-                                  Some ({| source_time_ns := source_time_ns_value; series_index := series_index_value; high_price := high_price_value; low_price := low_price_value; open := open_value; close := close_value; total_volume := total_volume_value |}, bytes)
+                              | Some (close_value, bytes) =>
+                                  match decode_uint_le 4 bytes with
+                                  | None => None
+                                  | Some (total_volume_value, bytes) =>
+                                      Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; series_index := series_index_value; high_price := high_price_value; low_price := low_price_value; open := open_value; close := close_value; total_volume := total_volume_value |}, bytes)
+                                  end
                               end
                           end
                       end
@@ -2581,7 +2668,7 @@ Module ArcaOptionsDeepFeedV12F.
           end
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 28.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 32.
     Proof.
       intros record. unfold encode.
       rewrite !length_app, !encode_uint_le_length. reflexivity.
@@ -2591,7 +2678,7 @@ Module ArcaOptionsDeepFeedV12F.
       forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
     Proof.
       intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 bound_6]]]]]].
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 bound_7]]]]]]].
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_uint_le by exact bound_0.
@@ -2601,6 +2688,7 @@ Module ArcaOptionsDeepFeedV12F.
       rewrite decode_encode_uint_le by exact bound_4.
       rewrite decode_encode_uint_le by exact bound_5.
       rewrite decode_encode_uint_le by exact bound_6.
+      rewrite decode_encode_uint_le by exact bound_7.
       destruct record. reflexivity.
     Qed.
 

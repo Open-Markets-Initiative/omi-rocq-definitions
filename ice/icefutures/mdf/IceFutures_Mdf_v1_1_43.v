@@ -26,6 +26,7 @@ Import ListNotations.
       - a run filling what frames it
       - a field read in bits
       - a run counted by a field
+      - a length prefix framing what follows
 
     License: MIT No Attribution
   *)
@@ -2147,73 +2148,6 @@ Module IceFuturesMdfV1143.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
   End NewExpiryMessage.
-
-  Module FragmentWrapperMessage.
-
-    (** When multicast messages become too large to fit within a single packet, their serialized content will be split into byte fragments and sent within this Fragment Wrapper Message *)
-    Record t := {
-      total_length : N;
-      fragment_offset : N;
-      fragment_length : N;
-      fragment_bytes : list byte;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      (total_length record < 256 ^ N.of_nat 2)%N /\
-      (fragment_offset record < 256 ^ N.of_nat 2)%N /\
-      (fragment_length record < 256 ^ N.of_nat 2)%N /\
-      Datatypes.length (fragment_bytes record) = 9.
-
-    Definition encode (record : t) : list byte :=
-      encode_uint 2 (total_length record) ++
-      encode_uint 2 (fragment_offset record) ++
-      encode_uint 2 (fragment_length record) ++
-      encode_bytes 9 (fragment_bytes record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint 2 bytes with
-      | None => None
-      | Some (total_length_value, bytes) =>
-          match decode_uint 2 bytes with
-          | None => None
-          | Some (fragment_offset_value, bytes) =>
-              match decode_uint 2 bytes with
-              | None => None
-              | Some (fragment_length_value, bytes) =>
-                  match decode_bytes 9 bytes with
-                  | None => None
-                  | Some (fragment_bytes_value, bytes) =>
-                      Some ({| total_length := total_length_value; fragment_offset := fragment_offset_value; fragment_length := fragment_length_value; fragment_bytes := fragment_bytes_value |}, bytes)
-                  end
-              end
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 15.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 bound_3]]].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_uint by exact bound_0.
-      rewrite decode_encode_uint by exact bound_1.
-      rewrite decode_encode_uint by exact bound_2.
-      rewrite decode_encode_bytes by exact bound_3.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
-
-  End FragmentWrapperMessage.
 
   Module MarketSnapshotOrderMessage.
 

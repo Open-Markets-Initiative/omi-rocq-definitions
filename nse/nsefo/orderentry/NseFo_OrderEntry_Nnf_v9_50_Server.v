@@ -28,6 +28,7 @@ Import ListNotations.
       - the dispatch that chooses a message by its type
       - a length prefix framing what follows
       - a run of a stated number of entries
+      - a run counted by a field
 
     License: MIT No Attribution
   *)
@@ -44,8 +45,8 @@ Module NseFoOrderEntryV950Server.
       trader_id : N;
       error_code : N;
       header_timestamp : N;
-      time_stamp_1 : list byte;
-      time_stamp_2 : list byte;
+      time_stamp_1 : N;
+      time_stamp_2 : N;
       message_length : N;
     }.
 
@@ -57,8 +58,8 @@ Module NseFoOrderEntryV950Server.
       (trader_id record < 256 ^ N.of_nat 4)%N /\
       (error_code record < 256 ^ N.of_nat 2)%N /\
       (header_timestamp record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (time_stamp_1 record) = 8 /\
-      Datatypes.length (time_stamp_2 record) = 8 /\
+      (time_stamp_1 record < 256 ^ N.of_nat 8)%N /\
+      (time_stamp_2 record < 256 ^ N.of_nat 8)%N /\
       (message_length record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
@@ -68,8 +69,8 @@ Module NseFoOrderEntryV950Server.
       encode_uint 4 (trader_id record) ++
       encode_uint 2 (error_code record) ++
       encode_uint 8 (header_timestamp record) ++
-      encode_bytes 8 (time_stamp_1 record) ++
-      encode_bytes 8 (time_stamp_2 record) ++
+      encode_uint 8 (time_stamp_1 record) ++
+      encode_uint 8 (time_stamp_2 record) ++
       encode_uint 2 (message_length record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -91,10 +92,10 @@ Module NseFoOrderEntryV950Server.
                           match decode_uint 8 bytes with
                           | None => None
                           | Some (header_timestamp_value, bytes) =>
-                              match decode_bytes 8 bytes with
+                              match decode_uint 8 bytes with
                               | None => None
                               | Some (time_stamp_1_value, bytes) =>
-                                  match decode_bytes 8 bytes with
+                                  match decode_uint 8 bytes with
                                   | None => None
                                   | Some (time_stamp_2_value, bytes) =>
                                       match decode_uint 2 bytes with
@@ -130,8 +131,8 @@ Module NseFoOrderEntryV950Server.
       rewrite decode_encode_uint by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_uint by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       destruct record. reflexivity.
     Qed.
@@ -585,8 +586,8 @@ Module NseFoOrderEntryV950Server.
       inner_transaction_code : N;
       inner_error_code : N;
       inner_timestamp : N;
-      inner_time_stamp_1 : list byte;
-      inner_time_stamp_2 : list byte;
+      inner_time_stamp_1 : N;
+      inner_time_stamp_2 : N;
       inner_message_length : N;
     }.
 
@@ -598,23 +599,23 @@ Module NseFoOrderEntryV950Server.
       (inner_transaction_code record < 256 ^ N.of_nat 2)%N /\
       (inner_error_code record < 256 ^ N.of_nat 2)%N /\
       (inner_timestamp record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (inner_time_stamp_1 record) = 8 /\
-      Datatypes.length (inner_time_stamp_2 record) = 8 /\
+      (inner_time_stamp_1 record < 256 ^ N.of_nat 8)%N /\
+      (inner_time_stamp_2 record < 256 ^ N.of_nat 8)%N /\
       (inner_message_length record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
-      encode_uint 4 (inner_trader_id record) ++
+      encode_uint_le 4 (inner_trader_id record) ++
       encode_uint 4 (inner_log_time record) ++
       encode_bytes 2 (inner_alpha_char record) ++
       encode_uint 2 (inner_transaction_code record) ++
       encode_uint 2 (inner_error_code record) ++
       encode_uint 8 (inner_timestamp record) ++
-      encode_bytes 8 (inner_time_stamp_1 record) ++
-      encode_bytes 8 (inner_time_stamp_2 record) ++
+      encode_uint 8 (inner_time_stamp_1 record) ++
+      encode_uint 8 (inner_time_stamp_2 record) ++
       encode_uint 2 (inner_message_length record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint 4 bytes with
+      match decode_uint_le 4 bytes with
       | None => None
       | Some (inner_trader_id_value, bytes) =>
           match decode_uint 4 bytes with
@@ -632,10 +633,10 @@ Module NseFoOrderEntryV950Server.
                           match decode_uint 8 bytes with
                           | None => None
                           | Some (inner_timestamp_value, bytes) =>
-                              match decode_bytes 8 bytes with
+                              match decode_uint 8 bytes with
                               | None => None
                               | Some (inner_time_stamp_1_value, bytes) =>
-                                  match decode_bytes 8 bytes with
+                                  match decode_uint 8 bytes with
                                   | None => None
                                   | Some (inner_time_stamp_2_value, bytes) =>
                                       match decode_uint 2 bytes with
@@ -655,7 +656,7 @@ Module NseFoOrderEntryV950Server.
     Theorem encode_length : forall record, Datatypes.length (encode record) = 40.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+      rewrite !length_app, !encode_uint_le_length, !encode_uint_length, !encode_bytes_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
@@ -665,14 +666,14 @@ Module NseFoOrderEntryV950Server.
       destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 bound_8]]]]]]]].
       unfold decode, encode.
       rewrite <- !app_assoc.
-      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_uint_le by exact bound_0.
       rewrite decode_encode_uint by exact bound_1.
       rewrite decode_encode_bytes by exact bound_2.
       rewrite decode_encode_uint by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_uint by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       destruct record. reflexivity.
     Qed.
@@ -681,6 +682,247 @@ Module NseFoOrderEntryV950Server.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
   End InnerHeader.
+
+  Module SecInfo.
+
+    (** SEC_INFO *)
+    Record t := {
+      instrument_name : list byte;
+      symbol : list byte;
+      series : list byte;
+      expiry_date : N;
+      strike_price : N;
+      option_type : list byte;
+      ca_level : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      Datatypes.length (instrument_name record) = 6 /\
+      Datatypes.length (symbol record) = 10 /\
+      Datatypes.length (series record) = 2 /\
+      (expiry_date record < 256 ^ N.of_nat 4)%N /\
+      (strike_price record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (option_type record) = 2 /\
+      (ca_level record < 256 ^ N.of_nat 2)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_bytes 6 (instrument_name record) ++
+      encode_bytes 10 (symbol record) ++
+      encode_bytes 2 (series record) ++
+      encode_uint 4 (expiry_date record) ++
+      encode_uint 4 (strike_price record) ++
+      encode_bytes 2 (option_type record) ++
+      encode_uint 2 (ca_level record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_bytes 6 bytes with
+      | None => None
+      | Some (instrument_name_value, bytes) =>
+          match decode_bytes 10 bytes with
+          | None => None
+          | Some (symbol_value, bytes) =>
+              match decode_bytes 2 bytes with
+              | None => None
+              | Some (series_value, bytes) =>
+                  match decode_uint 4 bytes with
+                  | None => None
+                  | Some (expiry_date_value, bytes) =>
+                      match decode_uint 4 bytes with
+                      | None => None
+                      | Some (strike_price_value, bytes) =>
+                          match decode_bytes 2 bytes with
+                          | None => None
+                          | Some (option_type_value, bytes) =>
+                              match decode_uint 2 bytes with
+                              | None => None
+                              | Some (ca_level_value, bytes) =>
+                                  Some ({| instrument_name := instrument_name_value; symbol := symbol_value; series := series_value; expiry_date := expiry_date_value; strike_price := strike_price_value; option_type := option_type_value; ca_level := ca_level_value |}, bytes)
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 30.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_bytes_length, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 bound_6]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_bytes by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_uint by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_uint by exact bound_6.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End SecInfo.
+
+  Module ParticipantMasterChangeMessage.
+
+    (** Broadcasts a change to the participant master *)
+    Record t := {
+      participant_id : list byte;
+      participant_name : list byte;
+      participant_status : list byte;
+      participant_update_date_time : N;
+      delete_flag : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      Datatypes.length (participant_id record) = 12 /\
+      Datatypes.length (participant_name record) = 25 /\
+      Datatypes.length (participant_status record) = 1 /\
+      (participant_update_date_time record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (delete_flag record) = 1.
+
+    Definition encode (record : t) : list byte :=
+      encode_bytes 12 (participant_id record) ++
+      encode_bytes 25 (participant_name record) ++
+      encode_bytes 1 (participant_status record) ++
+      encode_uint 4 (participant_update_date_time record) ++
+      encode_bytes 1 (delete_flag record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_bytes 12 bytes with
+      | None => None
+      | Some (participant_id_value, bytes) =>
+          match decode_bytes 25 bytes with
+          | None => None
+          | Some (participant_name_value, bytes) =>
+              match decode_bytes 1 bytes with
+              | None => None
+              | Some (participant_status_value, bytes) =>
+                  match decode_uint 4 bytes with
+                  | None => None
+                  | Some (participant_update_date_time_value, bytes) =>
+                      match decode_bytes 1 bytes with
+                      | None => None
+                      | Some (delete_flag_value, bytes) =>
+                          Some ({| participant_id := participant_id_value; participant_name := participant_name_value; participant_status := participant_status_value; participant_update_date_time := participant_update_date_time_value; delete_flag := delete_flag_value |}, bytes)
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 43.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_bytes_length, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 bound_4]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_bytes by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End ParticipantMasterChangeMessage.
+
+  Module InstrumentMasterChangeMessage.
+
+    (** Broadcasts a change to the instrument master *)
+    Record t := {
+      instrument_id : N;
+      instrument_name : list byte;
+      instrument_description : list byte;
+      instrument_update_time : N;
+      delete_flag : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (instrument_id record < 256 ^ N.of_nat 2)%N /\
+      Datatypes.length (instrument_name record) = 6 /\
+      Datatypes.length (instrument_description record) = 25 /\
+      (instrument_update_time record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (delete_flag record) = 1.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 2 (instrument_id record) ++
+      encode_bytes 6 (instrument_name record) ++
+      encode_bytes 25 (instrument_description record) ++
+      encode_uint 4 (instrument_update_time record) ++
+      encode_bytes 1 (delete_flag record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 2 bytes with
+      | None => None
+      | Some (instrument_id_value, bytes) =>
+          match decode_bytes 6 bytes with
+          | None => None
+          | Some (instrument_name_value, bytes) =>
+              match decode_bytes 25 bytes with
+              | None => None
+              | Some (instrument_description_value, bytes) =>
+                  match decode_uint 4 bytes with
+                  | None => None
+                  | Some (instrument_update_time_value, bytes) =>
+                      match decode_bytes 1 bytes with
+                      | None => None
+                      | Some (delete_flag_value, bytes) =>
+                          Some ({| instrument_id := instrument_id_value; instrument_name := instrument_name_value; instrument_description := instrument_description_value; instrument_update_time := instrument_update_time_value; delete_flag := delete_flag_value |}, bytes)
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 38.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 bound_4]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End InstrumentMasterChangeMessage.
 
   Module DownloadHeader.
 
@@ -692,8 +934,8 @@ Module NseFoOrderEntryV950Server.
       inner_trader_id : N;
       inner_error_code : N;
       inner_timestamp : N;
-      inner_time_stamp_1 : list byte;
-      inner_time_stamp_2 : list byte;
+      inner_time_stamp_1 : N;
+      inner_time_stamp_2 : N;
       inner_message_length : N;
     }.
 
@@ -705,19 +947,19 @@ Module NseFoOrderEntryV950Server.
       (inner_trader_id record < 256 ^ N.of_nat 4)%N /\
       (inner_error_code record < 256 ^ N.of_nat 2)%N /\
       (inner_timestamp record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (inner_time_stamp_1 record) = 8 /\
-      Datatypes.length (inner_time_stamp_2 record) = 8 /\
+      (inner_time_stamp_1 record < 256 ^ N.of_nat 8)%N /\
+      (inner_time_stamp_2 record < 256 ^ N.of_nat 8)%N /\
       (inner_message_length record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint 2 (inner_transaction_code record) ++
       encode_uint 4 (inner_log_time record) ++
       encode_bytes 2 (inner_alpha_char record) ++
-      encode_uint 4 (inner_trader_id record) ++
+      encode_uint_le 4 (inner_trader_id record) ++
       encode_uint 2 (inner_error_code record) ++
       encode_uint 8 (inner_timestamp record) ++
-      encode_bytes 8 (inner_time_stamp_1 record) ++
-      encode_bytes 8 (inner_time_stamp_2 record) ++
+      encode_uint 8 (inner_time_stamp_1 record) ++
+      encode_uint 8 (inner_time_stamp_2 record) ++
       encode_uint 2 (inner_message_length record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -730,7 +972,7 @@ Module NseFoOrderEntryV950Server.
               match decode_bytes 2 bytes with
               | None => None
               | Some (inner_alpha_char_value, bytes) =>
-                  match decode_uint 4 bytes with
+                  match decode_uint_le 4 bytes with
                   | None => None
                   | Some (inner_trader_id_value, bytes) =>
                       match decode_uint 2 bytes with
@@ -739,10 +981,10 @@ Module NseFoOrderEntryV950Server.
                           match decode_uint 8 bytes with
                           | None => None
                           | Some (inner_timestamp_value, bytes) =>
-                              match decode_bytes 8 bytes with
+                              match decode_uint 8 bytes with
                               | None => None
                               | Some (inner_time_stamp_1_value, bytes) =>
-                                  match decode_bytes 8 bytes with
+                                  match decode_uint 8 bytes with
                                   | None => None
                                   | Some (inner_time_stamp_2_value, bytes) =>
                                       match decode_uint 2 bytes with
@@ -762,7 +1004,7 @@ Module NseFoOrderEntryV950Server.
     Theorem encode_length : forall record, Datatypes.length (encode record) = 40.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length, !encode_uint_le_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
@@ -775,11 +1017,11 @@ Module NseFoOrderEntryV950Server.
       rewrite decode_encode_uint by exact bound_0.
       rewrite decode_encode_uint by exact bound_1.
       rewrite decode_encode_bytes by exact bound_2.
-      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_uint_le by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_uint by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       destruct record. reflexivity.
     Qed.
@@ -788,6 +1030,97 @@ Module NseFoOrderEntryV950Server.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
   End DownloadHeader.
+
+  Module ReferencePriceContract.
+
+    (** SEC_INFO: instrument name, symbol, series, expiry date, strike price, option type and corporate action level of the contract *)
+    Record t := {
+      reference_price_instrument_name : list byte;
+      reference_price_symbol : list byte;
+      reference_price_series : list byte;
+      reference_price_expiry_date : N;
+      reference_price_strike_price : N;
+      reference_price_option_type : list byte;
+      reference_price_ca_level : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      Datatypes.length (reference_price_instrument_name record) = 6 /\
+      Datatypes.length (reference_price_symbol record) = 10 /\
+      Datatypes.length (reference_price_series record) = 2 /\
+      (reference_price_expiry_date record < 256 ^ N.of_nat 4)%N /\
+      (reference_price_strike_price record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (reference_price_option_type record) = 2 /\
+      (reference_price_ca_level record < 256 ^ N.of_nat 2)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_bytes 6 (reference_price_instrument_name record) ++
+      encode_bytes 10 (reference_price_symbol record) ++
+      encode_bytes 2 (reference_price_series record) ++
+      encode_uint_le 4 (reference_price_expiry_date record) ++
+      encode_uint_le 4 (reference_price_strike_price record) ++
+      encode_bytes 2 (reference_price_option_type record) ++
+      encode_uint_le 2 (reference_price_ca_level record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_bytes 6 bytes with
+      | None => None
+      | Some (reference_price_instrument_name_value, bytes) =>
+          match decode_bytes 10 bytes with
+          | None => None
+          | Some (reference_price_symbol_value, bytes) =>
+              match decode_bytes 2 bytes with
+              | None => None
+              | Some (reference_price_series_value, bytes) =>
+                  match decode_uint_le 4 bytes with
+                  | None => None
+                  | Some (reference_price_expiry_date_value, bytes) =>
+                      match decode_uint_le 4 bytes with
+                      | None => None
+                      | Some (reference_price_strike_price_value, bytes) =>
+                          match decode_bytes 2 bytes with
+                          | None => None
+                          | Some (reference_price_option_type_value, bytes) =>
+                              match decode_uint_le 2 bytes with
+                              | None => None
+                              | Some (reference_price_ca_level_value, bytes) =>
+                                  Some ({| reference_price_instrument_name := reference_price_instrument_name_value; reference_price_symbol := reference_price_symbol_value; reference_price_series := reference_price_series_value; reference_price_expiry_date := reference_price_expiry_date_value; reference_price_strike_price := reference_price_strike_price_value; reference_price_option_type := reference_price_option_type_value; reference_price_ca_level := reference_price_ca_level_value |}, bytes)
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 30.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_bytes_length, !encode_uint_le_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 bound_6]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_bytes by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      rewrite decode_encode_uint_le by exact bound_3.
+      rewrite decode_encode_uint_le by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_uint_le by exact bound_6.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End ReferencePriceContract.
 
   Module ContractDesc.
 
@@ -1550,19 +1883,19 @@ Module NseFoOrderEntryV950Server.
     (** Signals the start or end of an outage on one or all matching engine streams *)
     Record t := {
       stream_number : N;
-      status : N;
+      outage_status : N;
       reserved_200 : list byte;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       (stream_number record < 256 ^ N.of_nat 2)%N /\
-      (status record < 256 ^ N.of_nat 2)%N /\
+      (outage_status record < 256 ^ N.of_nat 2)%N /\
       Datatypes.length (reserved_200 record) = 200.
 
     Definition encode (record : t) : list byte :=
       encode_uint 2 (stream_number record) ++
-      encode_uint 2 (status record) ++
+      encode_uint 2 (outage_status record) ++
       encode_bytes 200 (reserved_200 record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -1571,11 +1904,11 @@ Module NseFoOrderEntryV950Server.
       | Some (stream_number_value, bytes) =>
           match decode_uint 2 bytes with
           | None => None
-          | Some (status_value, bytes) =>
+          | Some (outage_status_value, bytes) =>
               match decode_bytes 200 bytes with
               | None => None
               | Some (reserved_200_value, bytes) =>
-                  Some ({| stream_number := stream_number_value; status := status_value; reserved_200 := reserved_200_value |}, bytes)
+                  Some ({| stream_number := stream_number_value; outage_status := outage_status_value; reserved_200 := reserved_200_value |}, bytes)
               end
           end
       end.
@@ -1823,5 +2156,310 @@ Module NseFoOrderEntryV950Server.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
   End UserAddressUnlockApproveMessage.
+
+  Module ErrorResponseMessage.
+
+    (** Describes an error returned for a request *)
+    Record t := {
+      key : list byte;
+      error_message : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      Datatypes.length (key record) = 14 /\
+      Datatypes.length (error_message record) = 128.
+
+    Definition encode (record : t) : list byte :=
+      encode_bytes 14 (key record) ++
+      encode_bytes 128 (error_message record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_bytes 14 bytes with
+      | None => None
+      | Some (key_value, bytes) =>
+          match decode_bytes 128 bytes with
+          | None => None
+          | Some (error_message_value, bytes) =>
+              Some ({| key := key_value; error_message := error_message_value |}, bytes)
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 142.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 bound_1].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_bytes by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End ErrorResponseMessage.
+
+  Module ResetUserPasswordResponseMessage.
+
+    (** Confirms a reset of the user password *)
+    Record t := {
+      user_id : N;
+      reserved_14 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (user_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (reserved_14 record) = 14.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (user_id record) ++
+      encode_bytes 14 (reserved_14 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (user_id_value, bytes) =>
+          match decode_bytes 14 bytes with
+          | None => None
+          | Some (reserved_14_value, bytes) =>
+              Some ({| user_id := user_id_value; reserved_14 := reserved_14_value |}, bytes)
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 18.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 bound_1].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End ResetUserPasswordResponseMessage.
+
+  Module TradeInquiryMessage.
+
+    (** Trade modification and cancellation requests in the shared trade structure, which the exchange also answers in (TRADE_CANCEL_OUT 5441, TRADE_ERROR 2223). Transaction Code in the header names the operation *)
+    Record t := {
+      token_no : N;
+      contract_desc : ContractDesc.t;
+      fill_number : N;
+      fill_quantity : N;
+      fill_price : N;
+      mkt_type : list byte;
+      buy_open_close : list byte;
+      reserved_4 : list byte;
+      buy_broker_id : list byte;
+      sell_broker_id : list byte;
+      trader_id : N;
+      requested_by : list byte;
+      sell_open_close : list byte;
+      buy_account_number : list byte;
+      sell_account_number : list byte;
+      reserved_24 : list byte;
+      reserved_2 : list byte;
+      second_reserved_2 : list byte;
+      buy_pan : list byte;
+      sell_pan : list byte;
+      reserved_60 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (token_no record < 256 ^ N.of_nat 4)%N /\
+      ContractDesc.bounded (contract_desc record) /\
+      (fill_number record < 256 ^ N.of_nat 4)%N /\
+      (fill_quantity record < 256 ^ N.of_nat 4)%N /\
+      (fill_price record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (mkt_type record) = 1 /\
+      Datatypes.length (buy_open_close record) = 1 /\
+      Datatypes.length (reserved_4 record) = 4 /\
+      Datatypes.length (buy_broker_id record) = 5 /\
+      Datatypes.length (sell_broker_id record) = 5 /\
+      (trader_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (requested_by record) = 1 /\
+      Datatypes.length (sell_open_close record) = 1 /\
+      Datatypes.length (buy_account_number record) = 10 /\
+      Datatypes.length (sell_account_number record) = 10 /\
+      Datatypes.length (reserved_24 record) = 24 /\
+      Datatypes.length (reserved_2 record) = 2 /\
+      Datatypes.length (second_reserved_2 record) = 2 /\
+      Datatypes.length (buy_pan record) = 10 /\
+      Datatypes.length (sell_pan record) = 10 /\
+      Datatypes.length (reserved_60 record) = 60.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (token_no record) ++
+      ContractDesc.encode (contract_desc record) ++
+      encode_uint 4 (fill_number record) ++
+      encode_uint 4 (fill_quantity record) ++
+      encode_uint 4 (fill_price record) ++
+      encode_bytes 1 (mkt_type record) ++
+      encode_bytes 1 (buy_open_close record) ++
+      encode_bytes 4 (reserved_4 record) ++
+      encode_bytes 5 (buy_broker_id record) ++
+      encode_bytes 5 (sell_broker_id record) ++
+      encode_uint 4 (trader_id record) ++
+      encode_bytes 1 (requested_by record) ++
+      encode_bytes 1 (sell_open_close record) ++
+      encode_bytes 10 (buy_account_number record) ++
+      encode_bytes 10 (sell_account_number record) ++
+      encode_bytes 24 (reserved_24 record) ++
+      encode_bytes 2 (reserved_2 record) ++
+      encode_bytes 2 (second_reserved_2 record) ++
+      encode_bytes 10 (buy_pan record) ++
+      encode_bytes 10 (sell_pan record) ++
+      encode_bytes 60 (reserved_60 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (token_no_value, bytes) =>
+          match ContractDesc.decode bytes with
+          | None => None
+          | Some (contract_desc_value, bytes) =>
+              match decode_uint 4 bytes with
+              | None => None
+              | Some (fill_number_value, bytes) =>
+                  match decode_uint 4 bytes with
+                  | None => None
+                  | Some (fill_quantity_value, bytes) =>
+                      match decode_uint 4 bytes with
+                      | None => None
+                      | Some (fill_price_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (mkt_type_value, bytes) =>
+                              match decode_bytes 1 bytes with
+                              | None => None
+                              | Some (buy_open_close_value, bytes) =>
+                                  match decode_bytes 4 bytes with
+                                  | None => None
+                                  | Some (reserved_4_value, bytes) =>
+                                      match decode_bytes 5 bytes with
+                                      | None => None
+                                      | Some (buy_broker_id_value, bytes) =>
+                                          match decode_bytes 5 bytes with
+                                          | None => None
+                                          | Some (sell_broker_id_value, bytes) =>
+                                              match decode_uint 4 bytes with
+                                              | None => None
+                                              | Some (trader_id_value, bytes) =>
+                                                  match decode_bytes 1 bytes with
+                                                  | None => None
+                                                  | Some (requested_by_value, bytes) =>
+                                                      match decode_bytes 1 bytes with
+                                                      | None => None
+                                                      | Some (sell_open_close_value, bytes) =>
+                                                          match decode_bytes 10 bytes with
+                                                          | None => None
+                                                          | Some (buy_account_number_value, bytes) =>
+                                                              match decode_bytes 10 bytes with
+                                                              | None => None
+                                                              | Some (sell_account_number_value, bytes) =>
+                                                                  match decode_bytes 24 bytes with
+                                                                  | None => None
+                                                                  | Some (reserved_24_value, bytes) =>
+                                                                      match decode_bytes 2 bytes with
+                                                                      | None => None
+                                                                      | Some (reserved_2_value, bytes) =>
+                                                                          match decode_bytes 2 bytes with
+                                                                          | None => None
+                                                                          | Some (second_reserved_2_value, bytes) =>
+                                                                              match decode_bytes 10 bytes with
+                                                                              | None => None
+                                                                              | Some (buy_pan_value, bytes) =>
+                                                                                  match decode_bytes 10 bytes with
+                                                                                  | None => None
+                                                                                  | Some (sell_pan_value, bytes) =>
+                                                                                      match decode_bytes 60 bytes with
+                                                                                      | None => None
+                                                                                      | Some (reserved_60_value, bytes) =>
+                                                                                          Some ({| token_no := token_no_value; contract_desc := contract_desc_value; fill_number := fill_number_value; fill_quantity := fill_quantity_value; fill_price := fill_price_value; mkt_type := mkt_type_value; buy_open_close := buy_open_close_value; reserved_4 := reserved_4_value; buy_broker_id := buy_broker_id_value; sell_broker_id := sell_broker_id_value; trader_id := trader_id_value; requested_by := requested_by_value; sell_open_close := sell_open_close_value; buy_account_number := buy_account_number_value; sell_account_number := sell_account_number_value; reserved_24 := reserved_24_value; reserved_2 := reserved_2_value; second_reserved_2 := second_reserved_2_value; buy_pan := buy_pan_value; sell_pan := sell_pan_value; reserved_60 := reserved_60_value |}, bytes)
+                                                                                      end
+                                                                                  end
+                                                                              end
+                                                                          end
+                                                                      end
+                                                                  end
+                                                              end
+                                                          end
+                                                      end
+                                                  end
+                                              end
+                                          end
+                                      end
+                                  end
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 194.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !ContractDesc.encode_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 [bound_15 [bound_16 [bound_17 [bound_18 [bound_19 bound_20]]]]]]]]]]]]]]]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite ContractDesc.decode_encode by exact bound_1.
+      rewrite decode_encode_uint by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_uint by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_bytes by exact bound_6.
+      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_bytes by exact bound_8.
+      rewrite decode_encode_bytes by exact bound_9.
+      rewrite decode_encode_uint by exact bound_10.
+      rewrite decode_encode_bytes by exact bound_11.
+      rewrite decode_encode_bytes by exact bound_12.
+      rewrite decode_encode_bytes by exact bound_13.
+      rewrite decode_encode_bytes by exact bound_14.
+      rewrite decode_encode_bytes by exact bound_15.
+      rewrite decode_encode_bytes by exact bound_16.
+      rewrite decode_encode_bytes by exact bound_17.
+      rewrite decode_encode_bytes by exact bound_18.
+      rewrite decode_encode_bytes by exact bound_19.
+      rewrite decode_encode_bytes by exact bound_20.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ContractDesc.eq_dec]. Defined.
+
+  End TradeInquiryMessage.
 
 End NseFoOrderEntryV950Server.

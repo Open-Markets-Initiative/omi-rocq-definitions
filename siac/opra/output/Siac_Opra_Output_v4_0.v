@@ -723,7 +723,7 @@ Module SiacOpraOutputV40.
       Datatypes.length (reserved_1 record) = 1 /\
       Datatypes.length (index_value_denominator_code record) = 1 /\
       (bid_index_value record < 256 ^ N.of_nat 4)%N /\
-      (offer_index_value record < 256 ^ N.of_nat 8)%N.
+      (offer_index_value record < 256 ^ N.of_nat 4)%N.
 
     Definition encode (record : t) : list byte :=
       encode_bytes 1 (message_indicator record) ++
@@ -732,7 +732,7 @@ Module SiacOpraOutputV40.
       encode_bytes 1 (reserved_1 record) ++
       encode_bytes 1 (index_value_denominator_code record) ++
       encode_uint 4 (bid_index_value record) ++
-      encode_uint 8 (offer_index_value record).
+      encode_uint 4 (offer_index_value record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_bytes 1 bytes with
@@ -753,7 +753,7 @@ Module SiacOpraOutputV40.
                           match decode_uint 4 bytes with
                           | None => None
                           | Some (bid_index_value_value, bytes) =>
-                              match decode_uint 8 bytes with
+                              match decode_uint 4 bytes with
                               | None => None
                               | Some (offer_index_value_value, bytes) =>
                                   Some ({| message_indicator := message_indicator_value; transaction_id := transaction_id_value; security_symbol := security_symbol_value; reserved_1 := reserved_1_value; index_value_denominator_code := index_value_denominator_code_value; bid_index_value := bid_index_value_value; offer_index_value := offer_index_value_value |}, bytes)
@@ -765,7 +765,7 @@ Module SiacOpraOutputV40.
           end
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 28.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 24.
     Proof.
       intros record. unfold encode.
       rewrite !length_app, !encode_bytes_length, !encode_uint_length. reflexivity.

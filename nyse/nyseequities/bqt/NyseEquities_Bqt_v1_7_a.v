@@ -23,6 +23,7 @@ Import ListNotations.
 
     What this definition does not state, and the model does:
       - a run filling what frames it
+      - a field read in bits
       - a field present only on a condition
 
     License: MIT No Attribution
@@ -925,89 +926,6 @@ Module NyseEquitiesBqtV17A.
     Proof. decide equality; solve [apply N.eq_dec]. Defined.
 
   End ConsolidatedSymbolClearMessage.
-
-  Module ConsolidatedTradingSessionChangeMessage.
-
-    (** This message is sent on both the BBO feed and the Trades feed from the Arca market only. *)
-    Record t := {
-      source_time : N;
-      source_time_ns : N;
-      symbol_index : N;
-      symbol_seq_num : N;
-      trade_session : N;
-      market_id : N;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      (source_time record < 256 ^ N.of_nat 4)%N /\
-      (source_time_ns record < 256 ^ N.of_nat 4)%N /\
-      (symbol_index record < 256 ^ N.of_nat 4)%N /\
-      (symbol_seq_num record < 256 ^ N.of_nat 4)%N /\
-      (trade_session record < 256 ^ N.of_nat 1)%N /\
-      (market_id record < 256 ^ N.of_nat 2)%N.
-
-    Definition encode (record : t) : list byte :=
-      encode_uint_le 4 (source_time record) ++
-      encode_uint_le 4 (source_time_ns record) ++
-      encode_uint_le 4 (symbol_index record) ++
-      encode_uint_le 4 (symbol_seq_num record) ++
-      encode_uint 1 (trade_session record) ++
-      encode_uint_le 2 (market_id record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint_le 4 bytes with
-      | None => None
-      | Some (source_time_value, bytes) =>
-          match decode_uint_le 4 bytes with
-          | None => None
-          | Some (source_time_ns_value, bytes) =>
-              match decode_uint_le 4 bytes with
-              | None => None
-              | Some (symbol_index_value, bytes) =>
-                  match decode_uint_le 4 bytes with
-                  | None => None
-                  | Some (symbol_seq_num_value, bytes) =>
-                      match decode_uint 1 bytes with
-                      | None => None
-                      | Some (trade_session_value, bytes) =>
-                          match decode_uint_le 2 bytes with
-                          | None => None
-                          | Some (market_id_value, bytes) =>
-                              Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; trade_session := trade_session_value; market_id := market_id_value |}, bytes)
-                          end
-                      end
-                  end
-              end
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 19.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_uint_le_length, !encode_uint_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 bound_5]]]]].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_uint_le by exact bound_0.
-      rewrite decode_encode_uint_le by exact bound_1.
-      rewrite decode_encode_uint_le by exact bound_2.
-      rewrite decode_encode_uint_le by exact bound_3.
-      rewrite decode_encode_uint by exact bound_4.
-      rewrite decode_encode_uint_le by exact bound_5.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec]. Defined.
-
-  End ConsolidatedTradingSessionChangeMessage.
 
   Module ConsolidatedSecurityStatusMessage.
 

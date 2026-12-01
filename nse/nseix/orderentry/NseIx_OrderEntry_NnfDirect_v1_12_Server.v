@@ -29,6 +29,7 @@ Import ListNotations.
       - a field read in bits
       - a length prefix framing what follows
       - a run of a stated number of entries
+      - a Conversion rule
 
     License: MIT No Attribution
   *)
@@ -96,8 +97,8 @@ Module NseIxOrderEntryV112Server.
       trader_id : N;
       error_code : N;
       header_timestamp : list byte;
-      time_stamp_1 : list byte;
-      time_stamp_2 : list byte;
+      time_stamp_1 : N;
+      time_stamp_2 : N;
       message_length : N;
     }.
 
@@ -109,8 +110,8 @@ Module NseIxOrderEntryV112Server.
       (trader_id record < 256 ^ N.of_nat 4)%N /\
       (error_code record < 256 ^ N.of_nat 2)%N /\
       Datatypes.length (header_timestamp record) = 8 /\
-      Datatypes.length (time_stamp_1 record) = 8 /\
-      Datatypes.length (time_stamp_2 record) = 8 /\
+      (time_stamp_1 record < 256 ^ N.of_nat 8)%N /\
+      (time_stamp_2 record < 256 ^ N.of_nat 8)%N /\
       (message_length record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
@@ -120,8 +121,8 @@ Module NseIxOrderEntryV112Server.
       encode_uint 4 (trader_id record) ++
       encode_uint 2 (error_code record) ++
       encode_bytes 8 (header_timestamp record) ++
-      encode_bytes 8 (time_stamp_1 record) ++
-      encode_bytes 8 (time_stamp_2 record) ++
+      encode_uint 8 (time_stamp_1 record) ++
+      encode_uint 8 (time_stamp_2 record) ++
       encode_uint 2 (message_length record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -143,10 +144,10 @@ Module NseIxOrderEntryV112Server.
                           match decode_bytes 8 bytes with
                           | None => None
                           | Some (header_timestamp_value, bytes) =>
-                              match decode_bytes 8 bytes with
+                              match decode_uint 8 bytes with
                               | None => None
                               | Some (time_stamp_1_value, bytes) =>
-                                  match decode_bytes 8 bytes with
+                                  match decode_uint 8 bytes with
                                   | None => None
                                   | Some (time_stamp_2_value, bytes) =>
                                       match decode_uint 2 bytes with
@@ -182,8 +183,8 @@ Module NseIxOrderEntryV112Server.
       rewrite decode_encode_uint by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_bytes by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       destruct record. reflexivity.
     Qed.
@@ -596,8 +597,8 @@ Module NseIxOrderEntryV112Server.
       inner_transaction_code : N;
       inner_error_code : N;
       inner_timestamp : list byte;
-      inner_time_stamp_1 : list byte;
-      inner_time_stamp_2 : list byte;
+      inner_time_stamp_1 : N;
+      inner_time_stamp_2 : N;
       inner_message_length : N;
     }.
 
@@ -609,8 +610,8 @@ Module NseIxOrderEntryV112Server.
       (inner_transaction_code record < 256 ^ N.of_nat 2)%N /\
       (inner_error_code record < 256 ^ N.of_nat 2)%N /\
       Datatypes.length (inner_timestamp record) = 8 /\
-      Datatypes.length (inner_time_stamp_1 record) = 8 /\
-      Datatypes.length (inner_time_stamp_2 record) = 8 /\
+      (inner_time_stamp_1 record < 256 ^ N.of_nat 8)%N /\
+      (inner_time_stamp_2 record < 256 ^ N.of_nat 8)%N /\
       (inner_message_length record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
@@ -620,8 +621,8 @@ Module NseIxOrderEntryV112Server.
       encode_uint 2 (inner_transaction_code record) ++
       encode_uint 2 (inner_error_code record) ++
       encode_bytes 8 (inner_timestamp record) ++
-      encode_bytes 8 (inner_time_stamp_1 record) ++
-      encode_bytes 8 (inner_time_stamp_2 record) ++
+      encode_uint 8 (inner_time_stamp_1 record) ++
+      encode_uint 8 (inner_time_stamp_2 record) ++
       encode_uint 2 (inner_message_length record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -643,10 +644,10 @@ Module NseIxOrderEntryV112Server.
                           match decode_bytes 8 bytes with
                           | None => None
                           | Some (inner_timestamp_value, bytes) =>
-                              match decode_bytes 8 bytes with
+                              match decode_uint 8 bytes with
                               | None => None
                               | Some (inner_time_stamp_1_value, bytes) =>
-                                  match decode_bytes 8 bytes with
+                                  match decode_uint 8 bytes with
                                   | None => None
                                   | Some (inner_time_stamp_2_value, bytes) =>
                                       match decode_uint 2 bytes with
@@ -682,8 +683,8 @@ Module NseIxOrderEntryV112Server.
       rewrite decode_encode_uint by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_bytes by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       destruct record. reflexivity.
     Qed.

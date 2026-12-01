@@ -634,19 +634,19 @@ Module DxeEquitiesMulticastDepthOfBookV668.
     Record t := {
       time_offset : N;
       order_id : N;
-      canceled_shares_long : N;
+      cancelled_shares_long : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       (time_offset record < 256 ^ N.of_nat 4)%N /\
       (order_id record < 256 ^ N.of_nat 8)%N /\
-      (canceled_shares_long record < 256 ^ N.of_nat 4)%N.
+      (cancelled_shares_long record < 256 ^ N.of_nat 4)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (time_offset record) ++
       encode_uint_le 8 (order_id record) ++
-      encode_uint_le 4 (canceled_shares_long record).
+      encode_uint_le 4 (cancelled_shares_long record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
@@ -657,8 +657,8 @@ Module DxeEquitiesMulticastDepthOfBookV668.
           | Some (order_id_value, bytes) =>
               match decode_uint_le 4 bytes with
               | None => None
-              | Some (canceled_shares_long_value, bytes) =>
-                  Some ({| time_offset := time_offset_value; order_id := order_id_value; canceled_shares_long := canceled_shares_long_value |}, bytes)
+              | Some (cancelled_shares_long_value, bytes) =>
+                  Some ({| time_offset := time_offset_value; order_id := order_id_value; cancelled_shares_long := cancelled_shares_long_value |}, bytes)
               end
           end
       end.
@@ -693,19 +693,19 @@ Module DxeEquitiesMulticastDepthOfBookV668.
     Record t := {
       time_offset : N;
       order_id : N;
-      canceled_shares_short : N;
+      cancelled_shares_short : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       (time_offset record < 256 ^ N.of_nat 4)%N /\
       (order_id record < 256 ^ N.of_nat 8)%N /\
-      (canceled_shares_short record < 256 ^ N.of_nat 2)%N.
+      (cancelled_shares_short record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (time_offset record) ++
       encode_uint_le 8 (order_id record) ++
-      encode_uint_le 2 (canceled_shares_short record).
+      encode_uint_le 2 (cancelled_shares_short record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
@@ -716,8 +716,8 @@ Module DxeEquitiesMulticastDepthOfBookV668.
           | Some (order_id_value, bytes) =>
               match decode_uint_le 2 bytes with
               | None => None
-              | Some (canceled_shares_short_value, bytes) =>
-                  Some ({| time_offset := time_offset_value; order_id := order_id_value; canceled_shares_short := canceled_shares_short_value |}, bytes)
+              | Some (cancelled_shares_short_value, bytes) =>
+                  Some ({| time_offset := time_offset_value; order_id := order_id_value; cancelled_shares_short := cancelled_shares_short_value |}, bytes)
               end
           end
       end.
@@ -882,7 +882,7 @@ Module DxeEquitiesMulticastDepthOfBookV668.
 
   Module DeleteOrderMessage.
 
-    (** The Delete Order message is sent whenever an open order is completely canceled. The Order Id refers to the Order Id of the original Add Order message. *)
+    (** The Delete Order message is sent whenever an open order is completely cancelled. The Order Id refers to the Order Id of the original Add Order message. *)
     Record t := {
       time_offset : N;
       order_id : N;
@@ -1580,6 +1580,57 @@ Module DxeEquitiesMulticastDepthOfBookV668.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExtendedTradeFlags.eq_dec]. Defined.
 
   End TradeUnknownSymbolMessage.
+
+  Module TradeBreakMessage.
+
+    (** Trade Break. Laid out by the Trade Break message example (Appendix): 14 bytes, Time Offset then Execution Id *)
+    Record t := {
+      time_offset : N;
+      execution_id : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (time_offset record < 256 ^ N.of_nat 4)%N /\
+      (execution_id record < 256 ^ N.of_nat 8)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (time_offset record) ++
+      encode_uint_le 8 (execution_id record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint_le 4 bytes with
+      | None => None
+      | Some (time_offset_value, bytes) =>
+          match decode_uint_le 8 bytes with
+          | None => None
+          | Some (execution_id_value, bytes) =>
+              Some ({| time_offset := time_offset_value; execution_id := execution_id_value |}, bytes)
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 12.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_le_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 bound_1].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint_le by exact bound_0.
+      rewrite decode_encode_uint_le by exact bound_1.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec]. Defined.
+
+  End TradeBreakMessage.
 
   Module EndOfSession.
 

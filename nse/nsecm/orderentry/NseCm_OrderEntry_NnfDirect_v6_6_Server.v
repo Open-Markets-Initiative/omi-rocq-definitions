@@ -96,8 +96,8 @@ Module NseCmOrderEntryV66Server.
       trader_id : N;
       error_code : N;
       header_timestamp : N;
-      time_stamp_1 : list byte;
-      time_stamp_2 : list byte;
+      time_stamp_1 : N;
+      time_stamp_2 : N;
       message_length : N;
     }.
 
@@ -109,8 +109,8 @@ Module NseCmOrderEntryV66Server.
       (trader_id record < 256 ^ N.of_nat 4)%N /\
       (error_code record < 256 ^ N.of_nat 2)%N /\
       (header_timestamp record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (time_stamp_1 record) = 8 /\
-      Datatypes.length (time_stamp_2 record) = 8 /\
+      (time_stamp_1 record < 256 ^ N.of_nat 8)%N /\
+      (time_stamp_2 record < 256 ^ N.of_nat 8)%N /\
       (message_length record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
@@ -120,8 +120,8 @@ Module NseCmOrderEntryV66Server.
       encode_uint 4 (trader_id record) ++
       encode_uint 2 (error_code record) ++
       encode_uint 8 (header_timestamp record) ++
-      encode_bytes 8 (time_stamp_1 record) ++
-      encode_bytes 8 (time_stamp_2 record) ++
+      encode_uint 8 (time_stamp_1 record) ++
+      encode_uint 8 (time_stamp_2 record) ++
       encode_uint 2 (message_length record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -143,10 +143,10 @@ Module NseCmOrderEntryV66Server.
                           match decode_uint 8 bytes with
                           | None => None
                           | Some (header_timestamp_value, bytes) =>
-                              match decode_bytes 8 bytes with
+                              match decode_uint 8 bytes with
                               | None => None
                               | Some (time_stamp_1_value, bytes) =>
-                                  match decode_bytes 8 bytes with
+                                  match decode_uint 8 bytes with
                                   | None => None
                                   | Some (time_stamp_2_value, bytes) =>
                                       match decode_uint 2 bytes with
@@ -182,8 +182,8 @@ Module NseCmOrderEntryV66Server.
       rewrite decode_encode_uint by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_uint by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       destruct record. reflexivity.
     Qed.
@@ -1027,8 +1027,8 @@ Module NseCmOrderEntryV66Server.
       inner_transaction_code : N;
       inner_error_code : N;
       inner_timestamp : N;
-      inner_time_stamp_1 : list byte;
-      inner_time_stamp_2 : list byte;
+      inner_time_stamp_1 : N;
+      inner_time_stamp_2 : N;
       inner_message_length : N;
     }.
 
@@ -1040,8 +1040,8 @@ Module NseCmOrderEntryV66Server.
       (inner_transaction_code record < 256 ^ N.of_nat 2)%N /\
       (inner_error_code record < 256 ^ N.of_nat 2)%N /\
       (inner_timestamp record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (inner_time_stamp_1 record) = 8 /\
-      Datatypes.length (inner_time_stamp_2 record) = 8 /\
+      (inner_time_stamp_1 record < 256 ^ N.of_nat 8)%N /\
+      (inner_time_stamp_2 record < 256 ^ N.of_nat 8)%N /\
       (inner_message_length record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
@@ -1051,8 +1051,8 @@ Module NseCmOrderEntryV66Server.
       encode_uint 2 (inner_transaction_code record) ++
       encode_uint 2 (inner_error_code record) ++
       encode_uint 8 (inner_timestamp record) ++
-      encode_bytes 8 (inner_time_stamp_1 record) ++
-      encode_bytes 8 (inner_time_stamp_2 record) ++
+      encode_uint 8 (inner_time_stamp_1 record) ++
+      encode_uint 8 (inner_time_stamp_2 record) ++
       encode_uint 2 (inner_message_length record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -1074,10 +1074,10 @@ Module NseCmOrderEntryV66Server.
                           match decode_uint 8 bytes with
                           | None => None
                           | Some (inner_timestamp_value, bytes) =>
-                              match decode_bytes 8 bytes with
+                              match decode_uint 8 bytes with
                               | None => None
                               | Some (inner_time_stamp_1_value, bytes) =>
-                                  match decode_bytes 8 bytes with
+                                  match decode_uint 8 bytes with
                                   | None => None
                                   | Some (inner_time_stamp_2_value, bytes) =>
                                       match decode_uint 2 bytes with
@@ -1113,8 +1113,8 @@ Module NseCmOrderEntryV66Server.
       rewrite decode_encode_uint by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_uint by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       destruct record. reflexivity.
     Qed.
@@ -1123,5 +1123,88 @@ Module NseCmOrderEntryV66Server.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
   End InnerHeader.
+
+  Module QuickAcknowledgementMessage.
+
+    (** Immediate acknowledgement of a trimmed order entry, modification or cancellation request, answered on the separate port of the gateway router server *)
+    Record t := {
+      transaction_code : N;
+      trader_id : N;
+      timestamp : N;
+      reference : N;
+      error_code : N;
+      message_length : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (transaction_code record < 256 ^ N.of_nat 2)%N /\
+      (trader_id record < 256 ^ N.of_nat 4)%N /\
+      (timestamp record < 256 ^ N.of_nat 8)%N /\
+      (reference record < 256 ^ N.of_nat 4)%N /\
+      (error_code record < 256 ^ N.of_nat 2)%N /\
+      (message_length record < 256 ^ N.of_nat 2)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 2 (transaction_code record) ++
+      encode_uint 4 (trader_id record) ++
+      encode_uint 8 (timestamp record) ++
+      encode_uint 4 (reference record) ++
+      encode_uint 2 (error_code record) ++
+      encode_uint 2 (message_length record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 2 bytes with
+      | None => None
+      | Some (transaction_code_value, bytes) =>
+          match decode_uint 4 bytes with
+          | None => None
+          | Some (trader_id_value, bytes) =>
+              match decode_uint 8 bytes with
+              | None => None
+              | Some (timestamp_value, bytes) =>
+                  match decode_uint 4 bytes with
+                  | None => None
+                  | Some (reference_value, bytes) =>
+                      match decode_uint 2 bytes with
+                      | None => None
+                      | Some (error_code_value, bytes) =>
+                          match decode_uint 2 bytes with
+                          | None => None
+                          | Some (message_length_value, bytes) =>
+                              Some ({| transaction_code := transaction_code_value; trader_id := trader_id_value; timestamp := timestamp_value; reference := reference_value; error_code := error_code_value; message_length := message_length_value |}, bytes)
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 22.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 bound_5]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_uint by exact bound_1.
+      rewrite decode_encode_uint by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_uint by exact bound_4.
+      rewrite decode_encode_uint by exact bound_5.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec]. Defined.
+
+  End QuickAcknowledgementMessage.
 
 End NseCmOrderEntryV66Server.

@@ -852,7 +852,7 @@ Module TurquoiseLevel2IncrementalV244.
       total_executed_quantity : N;
       total_hidden_executed_quantity : N;
       deleted_order_quantity : N;
-      side : list byte;
+      trade_summary_side : list byte;
       best_bid_size : N;
       best_bid_price : N;
       best_offer_size : N;
@@ -869,7 +869,7 @@ Module TurquoiseLevel2IncrementalV244.
       (total_executed_quantity record < 256 ^ N.of_nat 8)%N /\
       (total_hidden_executed_quantity record < 256 ^ N.of_nat 8)%N /\
       (deleted_order_quantity record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (side record) = 1 /\
+      Datatypes.length (trade_summary_side record) = 1 /\
       (best_bid_size record < 256 ^ N.of_nat 8)%N /\
       (best_bid_price record < 256 ^ N.of_nat 8)%N /\
       (best_offer_size record < 256 ^ N.of_nat 8)%N /\
@@ -884,7 +884,7 @@ Module TurquoiseLevel2IncrementalV244.
       encode_uint_le 8 (total_executed_quantity record) ++
       encode_uint_le 8 (total_hidden_executed_quantity record) ++
       encode_uint_le 8 (deleted_order_quantity record) ++
-      encode_bytes 1 (side record) ++
+      encode_bytes 1 (trade_summary_side record) ++
       encode_uint_le 8 (best_bid_size record) ++
       encode_uint_le 8 (best_bid_price record) ++
       encode_uint_le 8 (best_offer_size record) ++
@@ -917,7 +917,7 @@ Module TurquoiseLevel2IncrementalV244.
                                   | Some (deleted_order_quantity_value, bytes) =>
                                       match decode_bytes 1 bytes with
                                       | None => None
-                                      | Some (side_value, bytes) =>
+                                      | Some (trade_summary_side_value, bytes) =>
                                           match decode_uint_le 8 bytes with
                                           | None => None
                                           | Some (best_bid_size_value, bytes) =>
@@ -930,7 +930,7 @@ Module TurquoiseLevel2IncrementalV244.
                                                       match decode_uint_le 8 bytes with
                                                       | None => None
                                                       | Some (best_offer_price_value, bytes) =>
-                                                          Some ({| timestamp := timestamp_value; instrument := instrument_value; source_venue := source_venue_value; transaction_time := transaction_time_value; far_price := far_price_value; total_executed_quantity := total_executed_quantity_value; total_hidden_executed_quantity := total_hidden_executed_quantity_value; deleted_order_quantity := deleted_order_quantity_value; side := side_value; best_bid_size := best_bid_size_value; best_bid_price := best_bid_price_value; best_offer_size := best_offer_size_value; best_offer_price := best_offer_price_value |}, bytes)
+                                                          Some ({| timestamp := timestamp_value; instrument := instrument_value; source_venue := source_venue_value; transaction_time := transaction_time_value; far_price := far_price_value; total_executed_quantity := total_executed_quantity_value; total_hidden_executed_quantity := total_hidden_executed_quantity_value; deleted_order_quantity := deleted_order_quantity_value; trade_summary_side := trade_summary_side_value; best_bid_size := best_bid_size_value; best_bid_price := best_bid_price_value; best_offer_size := best_offer_size_value; best_offer_price := best_offer_price_value |}, bytes)
                                                       end
                                                   end
                                               end

@@ -635,19 +635,19 @@ Module CedxDerivativesMulticastDepthOfBookV111.
     Record t := {
       time_offset : N;
       order_id : N;
-      canceled_contracts_long : N;
+      cancelled_contracts_long : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       (time_offset record < 256 ^ N.of_nat 4)%N /\
       (order_id record < 256 ^ N.of_nat 8)%N /\
-      (canceled_contracts_long record < 256 ^ N.of_nat 4)%N.
+      (cancelled_contracts_long record < 256 ^ N.of_nat 4)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (time_offset record) ++
       encode_uint_le 8 (order_id record) ++
-      encode_uint_le 4 (canceled_contracts_long record).
+      encode_uint_le 4 (cancelled_contracts_long record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
@@ -658,8 +658,8 @@ Module CedxDerivativesMulticastDepthOfBookV111.
           | Some (order_id_value, bytes) =>
               match decode_uint_le 4 bytes with
               | None => None
-              | Some (canceled_contracts_long_value, bytes) =>
-                  Some ({| time_offset := time_offset_value; order_id := order_id_value; canceled_contracts_long := canceled_contracts_long_value |}, bytes)
+              | Some (cancelled_contracts_long_value, bytes) =>
+                  Some ({| time_offset := time_offset_value; order_id := order_id_value; cancelled_contracts_long := cancelled_contracts_long_value |}, bytes)
               end
           end
       end.
@@ -694,19 +694,19 @@ Module CedxDerivativesMulticastDepthOfBookV111.
     Record t := {
       time_offset : N;
       order_id : N;
-      canceled_contracts_short : N;
+      cancelled_contracts_short : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       (time_offset record < 256 ^ N.of_nat 4)%N /\
       (order_id record < 256 ^ N.of_nat 8)%N /\
-      (canceled_contracts_short record < 256 ^ N.of_nat 2)%N.
+      (cancelled_contracts_short record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (time_offset record) ++
       encode_uint_le 8 (order_id record) ++
-      encode_uint_le 2 (canceled_contracts_short record).
+      encode_uint_le 2 (cancelled_contracts_short record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
@@ -717,8 +717,8 @@ Module CedxDerivativesMulticastDepthOfBookV111.
           | Some (order_id_value, bytes) =>
               match decode_uint_le 2 bytes with
               | None => None
-              | Some (canceled_contracts_short_value, bytes) =>
-                  Some ({| time_offset := time_offset_value; order_id := order_id_value; canceled_contracts_short := canceled_contracts_short_value |}, bytes)
+              | Some (cancelled_contracts_short_value, bytes) =>
+                  Some ({| time_offset := time_offset_value; order_id := order_id_value; cancelled_contracts_short := cancelled_contracts_short_value |}, bytes)
               end
           end
       end.

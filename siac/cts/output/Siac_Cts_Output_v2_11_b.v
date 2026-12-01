@@ -2397,15 +2397,23 @@ Module SiacCtsOutputV211B.
       participant_reference_number : N;
       security_symbol : list byte;
       instrument_type : list byte;
-      sale_condition_4 : SaleCondition4.t;
-      trade_price : N;
-      fractional_trade_volume : N;
-      sellers_sale_days : N;
-      stop_stock_indicator : list byte;
-      trade_through_exempt_indicator : list byte;
-      short_sale_restriction_indicator : list byte;
+      corrected_sale_condition : list byte;
+      corrected_trade_price : N;
+      corrected_fractional_trade_volume : N;
+      corrected_sellers_sale_days : N;
+      corrected_stop_stock_indicator : list byte;
+      corrected_trade_through_exempt_indicator : list byte;
+      corrected_short_sale_restriction_indicator : list byte;
+      corrected_prior_day_trade_date_and_time : CorrectedPriorDayTradeDateAndTime.t;
       trade_reporting_facility_id : list byte;
-      prior_day_trade_date_and_time : PriorDayTradeDateAndTime.t;
+      original_sale_condition : list byte;
+      original_trade_price : N;
+      original_fractional_trade_volume : N;
+      original_sellers_sale_days : N;
+      original_stop_stock_indicator : list byte;
+      original_trade_through_exempt_indicator : list byte;
+      original_short_sale_restriction_indicator : list byte;
+      original_prior_day_trade_date_and_time : OriginalPriorDayTradeDateAndTime.t;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
@@ -2417,15 +2425,23 @@ Module SiacCtsOutputV211B.
       (participant_reference_number record < 256 ^ N.of_nat 8)%N /\
       Datatypes.length (security_symbol record) = 11 /\
       Datatypes.length (instrument_type record) = 1 /\
-      SaleCondition4.bounded (sale_condition_4 record) /\
-      (trade_price record < 256 ^ N.of_nat 8)%N /\
-      (fractional_trade_volume record < 256 ^ N.of_nat 8)%N /\
-      (sellers_sale_days record < 256 ^ N.of_nat 1)%N /\
-      Datatypes.length (stop_stock_indicator record) = 1 /\
-      Datatypes.length (trade_through_exempt_indicator record) = 1 /\
-      Datatypes.length (short_sale_restriction_indicator record) = 1 /\
+      Datatypes.length (corrected_sale_condition record) = 4 /\
+      (corrected_trade_price record < 256 ^ N.of_nat 8)%N /\
+      (corrected_fractional_trade_volume record < 256 ^ N.of_nat 8)%N /\
+      (corrected_sellers_sale_days record < 256 ^ N.of_nat 1)%N /\
+      Datatypes.length (corrected_stop_stock_indicator record) = 1 /\
+      Datatypes.length (corrected_trade_through_exempt_indicator record) = 1 /\
+      Datatypes.length (corrected_short_sale_restriction_indicator record) = 1 /\
+      CorrectedPriorDayTradeDateAndTime.bounded (corrected_prior_day_trade_date_and_time record) /\
       Datatypes.length (trade_reporting_facility_id record) = 1 /\
-      PriorDayTradeDateAndTime.bounded (prior_day_trade_date_and_time record).
+      Datatypes.length (original_sale_condition record) = 4 /\
+      (original_trade_price record < 256 ^ N.of_nat 8)%N /\
+      (original_fractional_trade_volume record < 256 ^ N.of_nat 8)%N /\
+      (original_sellers_sale_days record < 256 ^ N.of_nat 1)%N /\
+      Datatypes.length (original_stop_stock_indicator record) = 1 /\
+      Datatypes.length (original_trade_through_exempt_indicator record) = 1 /\
+      Datatypes.length (original_short_sale_restriction_indicator record) = 1 /\
+      OriginalPriorDayTradeDateAndTime.bounded (original_prior_day_trade_date_and_time record).
 
     Definition encode (record : t) : list byte :=
       encode_bytes 1 (participant_id record) ++
@@ -2435,15 +2451,23 @@ Module SiacCtsOutputV211B.
       encode_uint 8 (participant_reference_number record) ++
       encode_bytes 11 (security_symbol record) ++
       encode_bytes 1 (instrument_type record) ++
-      SaleCondition4.encode (sale_condition_4 record) ++
-      encode_uint 8 (trade_price record) ++
-      encode_uint 8 (fractional_trade_volume record) ++
-      encode_uint 1 (sellers_sale_days record) ++
-      encode_bytes 1 (stop_stock_indicator record) ++
-      encode_bytes 1 (trade_through_exempt_indicator record) ++
-      encode_bytes 1 (short_sale_restriction_indicator record) ++
+      encode_bytes 4 (corrected_sale_condition record) ++
+      encode_uint 8 (corrected_trade_price record) ++
+      encode_uint 8 (corrected_fractional_trade_volume record) ++
+      encode_uint 1 (corrected_sellers_sale_days record) ++
+      encode_bytes 1 (corrected_stop_stock_indicator record) ++
+      encode_bytes 1 (corrected_trade_through_exempt_indicator record) ++
+      encode_bytes 1 (corrected_short_sale_restriction_indicator record) ++
+      CorrectedPriorDayTradeDateAndTime.encode (corrected_prior_day_trade_date_and_time record) ++
       encode_bytes 1 (trade_reporting_facility_id record) ++
-      PriorDayTradeDateAndTime.encode (prior_day_trade_date_and_time record).
+      encode_bytes 4 (original_sale_condition record) ++
+      encode_uint 8 (original_trade_price record) ++
+      encode_uint 8 (original_fractional_trade_volume record) ++
+      encode_uint 1 (original_sellers_sale_days record) ++
+      encode_bytes 1 (original_stop_stock_indicator record) ++
+      encode_bytes 1 (original_trade_through_exempt_indicator record) ++
+      encode_bytes 1 (original_short_sale_restriction_indicator record) ++
+      OriginalPriorDayTradeDateAndTime.encode (original_prior_day_trade_date_and_time record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_bytes 1 bytes with
@@ -2467,34 +2491,66 @@ Module SiacCtsOutputV211B.
                               match decode_bytes 1 bytes with
                               | None => None
                               | Some (instrument_type_value, bytes) =>
-                                  match SaleCondition4.decode bytes with
+                                  match decode_bytes 4 bytes with
                                   | None => None
-                                  | Some (sale_condition_4_value, bytes) =>
+                                  | Some (corrected_sale_condition_value, bytes) =>
                                       match decode_uint 8 bytes with
                                       | None => None
-                                      | Some (trade_price_value, bytes) =>
+                                      | Some (corrected_trade_price_value, bytes) =>
                                           match decode_uint 8 bytes with
                                           | None => None
-                                          | Some (fractional_trade_volume_value, bytes) =>
+                                          | Some (corrected_fractional_trade_volume_value, bytes) =>
                                               match decode_uint 1 bytes with
                                               | None => None
-                                              | Some (sellers_sale_days_value, bytes) =>
+                                              | Some (corrected_sellers_sale_days_value, bytes) =>
                                                   match decode_bytes 1 bytes with
                                                   | None => None
-                                                  | Some (stop_stock_indicator_value, bytes) =>
+                                                  | Some (corrected_stop_stock_indicator_value, bytes) =>
                                                       match decode_bytes 1 bytes with
                                                       | None => None
-                                                      | Some (trade_through_exempt_indicator_value, bytes) =>
+                                                      | Some (corrected_trade_through_exempt_indicator_value, bytes) =>
                                                           match decode_bytes 1 bytes with
                                                           | None => None
-                                                          | Some (short_sale_restriction_indicator_value, bytes) =>
-                                                              match decode_bytes 1 bytes with
+                                                          | Some (corrected_short_sale_restriction_indicator_value, bytes) =>
+                                                              match CorrectedPriorDayTradeDateAndTime.decode bytes with
                                                               | None => None
-                                                              | Some (trade_reporting_facility_id_value, bytes) =>
-                                                                  match PriorDayTradeDateAndTime.decode bytes with
+                                                              | Some (corrected_prior_day_trade_date_and_time_value, bytes) =>
+                                                                  match decode_bytes 1 bytes with
                                                                   | None => None
-                                                                  | Some (prior_day_trade_date_and_time_value, bytes) =>
-                                                                      Some ({| participant_id := participant_id_value; timestamp_1 := timestamp_1_value; message_id := message_id_value; transaction_id := transaction_id_value; participant_reference_number := participant_reference_number_value; security_symbol := security_symbol_value; instrument_type := instrument_type_value; sale_condition_4 := sale_condition_4_value; trade_price := trade_price_value; fractional_trade_volume := fractional_trade_volume_value; sellers_sale_days := sellers_sale_days_value; stop_stock_indicator := stop_stock_indicator_value; trade_through_exempt_indicator := trade_through_exempt_indicator_value; short_sale_restriction_indicator := short_sale_restriction_indicator_value; trade_reporting_facility_id := trade_reporting_facility_id_value; prior_day_trade_date_and_time := prior_day_trade_date_and_time_value |}, bytes)
+                                                                  | Some (trade_reporting_facility_id_value, bytes) =>
+                                                                      match decode_bytes 4 bytes with
+                                                                      | None => None
+                                                                      | Some (original_sale_condition_value, bytes) =>
+                                                                          match decode_uint 8 bytes with
+                                                                          | None => None
+                                                                          | Some (original_trade_price_value, bytes) =>
+                                                                              match decode_uint 8 bytes with
+                                                                              | None => None
+                                                                              | Some (original_fractional_trade_volume_value, bytes) =>
+                                                                                  match decode_uint 1 bytes with
+                                                                                  | None => None
+                                                                                  | Some (original_sellers_sale_days_value, bytes) =>
+                                                                                      match decode_bytes 1 bytes with
+                                                                                      | None => None
+                                                                                      | Some (original_stop_stock_indicator_value, bytes) =>
+                                                                                          match decode_bytes 1 bytes with
+                                                                                          | None => None
+                                                                                          | Some (original_trade_through_exempt_indicator_value, bytes) =>
+                                                                                              match decode_bytes 1 bytes with
+                                                                                              | None => None
+                                                                                              | Some (original_short_sale_restriction_indicator_value, bytes) =>
+                                                                                                  match OriginalPriorDayTradeDateAndTime.decode bytes with
+                                                                                                  | None => None
+                                                                                                  | Some (original_prior_day_trade_date_and_time_value, bytes) =>
+                                                                                                      Some ({| participant_id := participant_id_value; timestamp_1 := timestamp_1_value; message_id := message_id_value; transaction_id := transaction_id_value; participant_reference_number := participant_reference_number_value; security_symbol := security_symbol_value; instrument_type := instrument_type_value; corrected_sale_condition := corrected_sale_condition_value; corrected_trade_price := corrected_trade_price_value; corrected_fractional_trade_volume := corrected_fractional_trade_volume_value; corrected_sellers_sale_days := corrected_sellers_sale_days_value; corrected_stop_stock_indicator := corrected_stop_stock_indicator_value; corrected_trade_through_exempt_indicator := corrected_trade_through_exempt_indicator_value; corrected_short_sale_restriction_indicator := corrected_short_sale_restriction_indicator_value; corrected_prior_day_trade_date_and_time := corrected_prior_day_trade_date_and_time_value; trade_reporting_facility_id := trade_reporting_facility_id_value; original_sale_condition := original_sale_condition_value; original_trade_price := original_trade_price_value; original_fractional_trade_volume := original_fractional_trade_volume_value; original_sellers_sale_days := original_sellers_sale_days_value; original_stop_stock_indicator := original_stop_stock_indicator_value; original_trade_through_exempt_indicator := original_trade_through_exempt_indicator_value; original_short_sale_restriction_indicator := original_short_sale_restriction_indicator_value; original_prior_day_trade_date_and_time := original_prior_day_trade_date_and_time_value |}, bytes)
+                                                                                                  end
+                                                                                              end
+                                                                                          end
+                                                                                      end
+                                                                                  end
+                                                                              end
+                                                                          end
+                                                                      end
                                                                   end
                                                               end
                                                           end
@@ -2512,17 +2568,17 @@ Module SiacCtsOutputV211B.
           end
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 67.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 99.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length, !Timestamp1.encode_length, !encode_uint_length, !SaleCondition4.encode_length, !PriorDayTradeDateAndTime.encode_length. reflexivity.
+      rewrite !length_app, !encode_bytes_length, !Timestamp1.encode_length, !encode_uint_length, !CorrectedPriorDayTradeDateAndTime.encode_length, !OriginalPriorDayTradeDateAndTime.encode_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
       forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
     Proof.
       intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 bound_15]]]]]]]]]]]]]]].
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 [bound_15 [bound_16 [bound_17 [bound_18 [bound_19 [bound_20 [bound_21 [bound_22 bound_23]]]]]]]]]]]]]]]]]]]]]]].
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_bytes by exact bound_0.
@@ -2532,20 +2588,28 @@ Module SiacCtsOutputV211B.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_bytes by exact bound_5.
       rewrite decode_encode_bytes by exact bound_6.
-      rewrite SaleCondition4.decode_encode by exact bound_7.
+      rewrite decode_encode_bytes by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       rewrite decode_encode_uint by exact bound_9.
       rewrite decode_encode_uint by exact bound_10.
       rewrite decode_encode_bytes by exact bound_11.
       rewrite decode_encode_bytes by exact bound_12.
       rewrite decode_encode_bytes by exact bound_13.
-      rewrite decode_encode_bytes by exact bound_14.
-      rewrite PriorDayTradeDateAndTime.decode_encode by exact bound_15.
+      rewrite CorrectedPriorDayTradeDateAndTime.decode_encode by exact bound_14.
+      rewrite decode_encode_bytes by exact bound_15.
+      rewrite decode_encode_bytes by exact bound_16.
+      rewrite decode_encode_uint by exact bound_17.
+      rewrite decode_encode_uint by exact bound_18.
+      rewrite decode_encode_uint by exact bound_19.
+      rewrite decode_encode_bytes by exact bound_20.
+      rewrite decode_encode_bytes by exact bound_21.
+      rewrite decode_encode_bytes by exact bound_22.
+      rewrite OriginalPriorDayTradeDateAndTime.decode_encode by exact bound_23.
       destruct record. reflexivity.
     Qed.
 
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply Timestamp1.eq_dec | apply SaleCondition4.eq_dec | apply PriorDayTradeDateAndTime.eq_dec]. Defined.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply Timestamp1.eq_dec | apply CorrectedPriorDayTradeDateAndTime.eq_dec | apply OriginalPriorDayTradeDateAndTime.eq_dec]. Defined.
 
   End FractionalPriorDayTradeCorrectionMessage.
 

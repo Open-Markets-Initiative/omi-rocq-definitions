@@ -326,7 +326,7 @@ Module ArcaEquitiesArcaBookV22.
       volume : N;
       side : list byte;
       order_idgtc_indicator : N;
-      reason_code : N;
+      modify_reason_code : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
@@ -339,7 +339,7 @@ Module ArcaEquitiesArcaBookV22.
       (volume record < 256 ^ N.of_nat 4)%N /\
       Datatypes.length (side record) = 1 /\
       (order_idgtc_indicator record < 256 ^ N.of_nat 1)%N /\
-      (reason_code record < 256 ^ N.of_nat 1)%N.
+      (modify_reason_code record < 256 ^ N.of_nat 1)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (source_time_ns record) ++
@@ -350,7 +350,7 @@ Module ArcaEquitiesArcaBookV22.
       encode_uint_le 4 (volume record) ++
       encode_bytes 1 (side record) ++
       encode_uint 1 (order_idgtc_indicator record) ++
-      encode_uint 1 (reason_code record).
+      encode_uint 1 (modify_reason_code record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
@@ -379,8 +379,8 @@ Module ArcaEquitiesArcaBookV22.
                                   | Some (order_idgtc_indicator_value, bytes) =>
                                       match decode_uint 1 bytes with
                                       | None => None
-                                      | Some (reason_code_value, bytes) =>
-                                          Some ({| source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; order_id := order_id_value; price := price_value; volume := volume_value; side := side_value; order_idgtc_indicator := order_idgtc_indicator_value; reason_code := reason_code_value |}, bytes)
+                                      | Some (modify_reason_code_value, bytes) =>
+                                          Some ({| source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; order_id := order_id_value; price := price_value; volume := volume_value; side := side_value; order_idgtc_indicator := order_idgtc_indicator_value; modify_reason_code := modify_reason_code_value |}, bytes)
                                       end
                                   end
                               end
@@ -431,7 +431,7 @@ Module ArcaEquitiesArcaBookV22.
       order_id : N;
       side : list byte;
       order_idgtc_indicator : N;
-      reason_code : N;
+      delete_reason_code : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
@@ -442,7 +442,7 @@ Module ArcaEquitiesArcaBookV22.
       (order_id record < 256 ^ N.of_nat 4)%N /\
       Datatypes.length (side record) = 1 /\
       (order_idgtc_indicator record < 256 ^ N.of_nat 1)%N /\
-      (reason_code record < 256 ^ N.of_nat 1)%N.
+      (delete_reason_code record < 256 ^ N.of_nat 1)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (source_time_ns record) ++
@@ -451,7 +451,7 @@ Module ArcaEquitiesArcaBookV22.
       encode_uint_le 4 (order_id record) ++
       encode_bytes 1 (side record) ++
       encode_uint 1 (order_idgtc_indicator record) ++
-      encode_uint 1 (reason_code record).
+      encode_uint 1 (delete_reason_code record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint_le 4 bytes with
@@ -474,8 +474,8 @@ Module ArcaEquitiesArcaBookV22.
                           | Some (order_idgtc_indicator_value, bytes) =>
                               match decode_uint 1 bytes with
                               | None => None
-                              | Some (reason_code_value, bytes) =>
-                                  Some ({| source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; order_id := order_id_value; side := side_value; order_idgtc_indicator := order_idgtc_indicator_value; reason_code := reason_code_value |}, bytes)
+                              | Some (delete_reason_code_value, bytes) =>
+                                  Some ({| source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; order_id := order_id_value; side := side_value; order_idgtc_indicator := order_idgtc_indicator_value; delete_reason_code := delete_reason_code_value |}, bytes)
                               end
                           end
                       end
@@ -523,7 +523,7 @@ Module ArcaEquitiesArcaBookV22.
       price : N;
       volume : N;
       order_idgtc_indicator : N;
-      reason_code : N;
+      execution_reason_code : N;
       trade_id : N;
     }.
 
@@ -536,7 +536,7 @@ Module ArcaEquitiesArcaBookV22.
       (price record < 256 ^ N.of_nat 4)%N /\
       (volume record < 256 ^ N.of_nat 4)%N /\
       (order_idgtc_indicator record < 256 ^ N.of_nat 1)%N /\
-      (reason_code record < 256 ^ N.of_nat 1)%N /\
+      (execution_reason_code record < 256 ^ N.of_nat 1)%N /\
       (trade_id record < 256 ^ N.of_nat 4)%N.
 
     Definition encode (record : t) : list byte :=
@@ -547,7 +547,7 @@ Module ArcaEquitiesArcaBookV22.
       encode_uint_le 4 (price record) ++
       encode_uint_le 4 (volume record) ++
       encode_uint 1 (order_idgtc_indicator record) ++
-      encode_uint 1 (reason_code record) ++
+      encode_uint 1 (execution_reason_code record) ++
       encode_uint_le 4 (trade_id record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -574,11 +574,11 @@ Module ArcaEquitiesArcaBookV22.
                               | Some (order_idgtc_indicator_value, bytes) =>
                                   match decode_uint 1 bytes with
                                   | None => None
-                                  | Some (reason_code_value, bytes) =>
+                                  | Some (execution_reason_code_value, bytes) =>
                                       match decode_uint_le 4 bytes with
                                       | None => None
                                       | Some (trade_id_value, bytes) =>
-                                          Some ({| source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; order_id := order_id_value; price := price_value; volume := volume_value; order_idgtc_indicator := order_idgtc_indicator_value; reason_code := reason_code_value; trade_id := trade_id_value |}, bytes)
+                                          Some ({| source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; order_id := order_id_value; price := price_value; volume := volume_value; order_idgtc_indicator := order_idgtc_indicator_value; execution_reason_code := execution_reason_code_value; trade_id := trade_id_value |}, bytes)
                                       end
                                   end
                               end

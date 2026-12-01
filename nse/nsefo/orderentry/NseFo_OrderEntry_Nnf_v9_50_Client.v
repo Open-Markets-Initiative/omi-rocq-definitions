@@ -42,8 +42,8 @@ Module NseFoOrderEntryV950Client.
       trader_id : N;
       error_code : N;
       header_timestamp : N;
-      time_stamp_1 : list byte;
-      time_stamp_2 : list byte;
+      time_stamp_1 : N;
+      time_stamp_2 : N;
       message_length : N;
     }.
 
@@ -55,8 +55,8 @@ Module NseFoOrderEntryV950Client.
       (trader_id record < 256 ^ N.of_nat 4)%N /\
       (error_code record < 256 ^ N.of_nat 2)%N /\
       (header_timestamp record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (time_stamp_1 record) = 8 /\
-      Datatypes.length (time_stamp_2 record) = 8 /\
+      (time_stamp_1 record < 256 ^ N.of_nat 8)%N /\
+      (time_stamp_2 record < 256 ^ N.of_nat 8)%N /\
       (message_length record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
@@ -66,8 +66,8 @@ Module NseFoOrderEntryV950Client.
       encode_uint 4 (trader_id record) ++
       encode_uint 2 (error_code record) ++
       encode_uint 8 (header_timestamp record) ++
-      encode_bytes 8 (time_stamp_1 record) ++
-      encode_bytes 8 (time_stamp_2 record) ++
+      encode_uint 8 (time_stamp_1 record) ++
+      encode_uint 8 (time_stamp_2 record) ++
       encode_uint 2 (message_length record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -89,10 +89,10 @@ Module NseFoOrderEntryV950Client.
                           match decode_uint 8 bytes with
                           | None => None
                           | Some (header_timestamp_value, bytes) =>
-                              match decode_bytes 8 bytes with
+                              match decode_uint 8 bytes with
                               | None => None
                               | Some (time_stamp_1_value, bytes) =>
-                                  match decode_bytes 8 bytes with
+                                  match decode_uint 8 bytes with
                                   | None => None
                                   | Some (time_stamp_2_value, bytes) =>
                                       match decode_uint 2 bytes with
@@ -128,8 +128,8 @@ Module NseFoOrderEntryV950Client.
       rewrite decode_encode_uint by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
       rewrite decode_encode_uint by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
       rewrite decode_encode_uint by exact bound_8.
       destruct record. reflexivity.
     Qed.
@@ -632,7 +632,7 @@ Module NseFoOrderEntryV950Client.
 
   Module TradeInquiryMessage.
 
-    (** Trade modification and cancellation requests, the cancellation response and the trade error, all carried in the shared trade structure. Transaction Code in the header names the operation *)
+    (** Trade modification and cancellation requests in the shared trade structure, which the exchange also answers in (TRADE_CANCEL_OUT 5441, TRADE_ERROR 2223). Transaction Code in the header names the operation *)
     Record t := {
       token_no : N;
       contract_desc : ContractDesc.t;
@@ -1201,5 +1201,46 @@ Module NseFoOrderEntryV950Client.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
   End UserAddressUnlockRequestMessage.
+
+  Module ExchangePortfolioRequestMessage.
+
+    (** Requests the exchange defined portfolios updated since a time *)
+    Record t := {
+      last_update_dt_time : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (last_update_dt_time record < 256 ^ N.of_nat 4)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (last_update_dt_time record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (last_update_dt_time_value, bytes) =>
+          Some ({| last_update_dt_time := last_update_dt_time_value |}, bytes)
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 4.
+    Proof.
+      intros record. unfold encode.
+      rewrite !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      unfold decode, encode.
+      rewrite decode_encode_uint by exact bound.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec]. Defined.
+
+  End ExchangePortfolioRequestMessage.
 
 End NseFoOrderEntryV950Client.

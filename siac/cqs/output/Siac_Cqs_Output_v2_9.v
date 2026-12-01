@@ -875,7 +875,7 @@ Module SiacCqsOutputV29.
       short_sale_restriction_indicator : list byte;
       primary_listing_market_participant_id : list byte;
       financial_status_indicator : list byte;
-      future : list byte;
+      reserved_62 : list byte;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
@@ -894,7 +894,7 @@ Module SiacCqsOutputV29.
       Datatypes.length (short_sale_restriction_indicator record) = 1 /\
       Datatypes.length (primary_listing_market_participant_id record) = 1 /\
       Datatypes.length (financial_status_indicator record) = 1 /\
-      Datatypes.length (future record) = 1.
+      Datatypes.length (reserved_62 record) = 62.
 
     Definition encode (record : t) : list byte :=
       encode_bytes 1 (participant_id record) ++
@@ -911,7 +911,7 @@ Module SiacCqsOutputV29.
       encode_bytes 1 (short_sale_restriction_indicator record) ++
       encode_bytes 1 (primary_listing_market_participant_id record) ++
       encode_bytes 1 (financial_status_indicator record) ++
-      encode_bytes 1 (future record).
+      encode_bytes 62 (reserved_62 record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_bytes 1 bytes with
@@ -956,10 +956,10 @@ Module SiacCqsOutputV29.
                                                           match decode_bytes 1 bytes with
                                                           | None => None
                                                           | Some (financial_status_indicator_value, bytes) =>
-                                                              match decode_bytes 1 bytes with
+                                                              match decode_bytes 62 bytes with
                                                               | None => None
-                                                              | Some (future_value, bytes) =>
-                                                                  Some ({| participant_id := participant_id_value; participant_timestamp := participant_timestamp_value; message_id := message_id_value; transaction_id := transaction_id_value; participant_reference_number := participant_reference_number_value; security_symbol_long := security_symbol_long_value; instrument_type := instrument_type_value; auction_collar_reference_price := auction_collar_reference_price_value; auction_collar_upper_threshold_price := auction_collar_upper_threshold_price_value; auction_collar_lower_threshold_price := auction_collar_lower_threshold_price_value; number_of_extensions := number_of_extensions_value; short_sale_restriction_indicator := short_sale_restriction_indicator_value; primary_listing_market_participant_id := primary_listing_market_participant_id_value; financial_status_indicator := financial_status_indicator_value; future := future_value |}, bytes)
+                                                              | Some (reserved_62_value, bytes) =>
+                                                                  Some ({| participant_id := participant_id_value; participant_timestamp := participant_timestamp_value; message_id := message_id_value; transaction_id := transaction_id_value; participant_reference_number := participant_reference_number_value; security_symbol_long := security_symbol_long_value; instrument_type := instrument_type_value; auction_collar_reference_price := auction_collar_reference_price_value; auction_collar_upper_threshold_price := auction_collar_upper_threshold_price_value; auction_collar_lower_threshold_price := auction_collar_lower_threshold_price_value; number_of_extensions := number_of_extensions_value; short_sale_restriction_indicator := short_sale_restriction_indicator_value; primary_listing_market_participant_id := primary_listing_market_participant_id_value; financial_status_indicator := financial_status_indicator_value; reserved_62 := reserved_62_value |}, bytes)
                                                               end
                                                           end
                                                       end
@@ -976,7 +976,7 @@ Module SiacCqsOutputV29.
           end
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 63.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 124.
     Proof.
       intros record. unfold encode.
       rewrite !length_app, !encode_bytes_length, !ParticipantTimestamp.encode_length, !encode_uint_length. reflexivity.

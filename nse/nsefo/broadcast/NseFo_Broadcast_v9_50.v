@@ -27,7 +27,6 @@ Import ListNotations.
       - a field read in bits
       - a Composite rule
       - a run of a stated number of entries
-      - the dispatch that chooses a message by its type
 
     License: MIT No Attribution
   *)
@@ -627,5 +626,429 @@ Module NseFoBroadcastV950.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
   End TurnoverLimitExceededBody.
+
+  Module TurnoverExceededMessage.
+
+    (** Broadcast when a broker's turnover limit is exceeded or the broker is reactivated *)
+    Record t := {
+      turnover_limit_exceeded_body : TurnoverLimitExceededBody.t;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      TurnoverLimitExceededBody.bounded (turnover_limit_exceeded_body record).
+
+    Definition encode (record : t) : list byte :=
+      TurnoverLimitExceededBody.encode (turnover_limit_exceeded_body record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match TurnoverLimitExceededBody.decode bytes with
+      | None => None
+      | Some (turnover_limit_exceeded_body_value, bytes) =>
+          Some ({| turnover_limit_exceeded_body := turnover_limit_exceeded_body_value |}, bytes)
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 58.
+    Proof.
+      intros record. unfold encode.
+      rewrite !TurnoverLimitExceededBody.encode_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      unfold decode, encode.
+      rewrite TurnoverLimitExceededBody.decode_encode by exact bound.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply TurnoverLimitExceededBody.eq_dec]. Defined.
+
+  End TurnoverExceededMessage.
+
+  Module SecInfo1.
+
+    (** SecInfo1 *)
+    Record t := {
+      instrument_name : list byte;
+      symbol : list byte;
+      series : list byte;
+      expiry_date : N;
+      strike_price : N;
+      option_type : list byte;
+      ca_level : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      Datatypes.length (instrument_name record) = 6 /\
+      Datatypes.length (symbol record) = 10 /\
+      Datatypes.length (series record) = 2 /\
+      (expiry_date record < 256 ^ N.of_nat 4)%N /\
+      (strike_price record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (option_type record) = 2 /\
+      (ca_level record < 256 ^ N.of_nat 2)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_bytes 6 (instrument_name record) ++
+      encode_bytes 10 (symbol record) ++
+      encode_bytes 2 (series record) ++
+      encode_uint 4 (expiry_date record) ++
+      encode_uint 4 (strike_price record) ++
+      encode_bytes 2 (option_type record) ++
+      encode_uint 2 (ca_level record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_bytes 6 bytes with
+      | None => None
+      | Some (instrument_name_value, bytes) =>
+          match decode_bytes 10 bytes with
+          | None => None
+          | Some (symbol_value, bytes) =>
+              match decode_bytes 2 bytes with
+              | None => None
+              | Some (series_value, bytes) =>
+                  match decode_uint 4 bytes with
+                  | None => None
+                  | Some (expiry_date_value, bytes) =>
+                      match decode_uint 4 bytes with
+                      | None => None
+                      | Some (strike_price_value, bytes) =>
+                          match decode_bytes 2 bytes with
+                          | None => None
+                          | Some (option_type_value, bytes) =>
+                              match decode_uint 2 bytes with
+                              | None => None
+                              | Some (ca_level_value, bytes) =>
+                                  Some ({| instrument_name := instrument_name_value; symbol := symbol_value; series := series_value; expiry_date := expiry_date_value; strike_price := strike_price_value; option_type := option_type_value; ca_level := ca_level_value |}, bytes)
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 30.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_bytes_length, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 bound_6]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_bytes by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_uint by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_uint by exact bound_6.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End SecInfo1.
+
+  Module SecInfo2.
+
+    (** SecInfo2 *)
+    Record t := {
+      instrument_name : list byte;
+      symbol : list byte;
+      series : list byte;
+      expiry_date : N;
+      strike_price : N;
+      option_type : list byte;
+      ca_level : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      Datatypes.length (instrument_name record) = 6 /\
+      Datatypes.length (symbol record) = 10 /\
+      Datatypes.length (series record) = 2 /\
+      (expiry_date record < 256 ^ N.of_nat 4)%N /\
+      (strike_price record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (option_type record) = 2 /\
+      (ca_level record < 256 ^ N.of_nat 2)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_bytes 6 (instrument_name record) ++
+      encode_bytes 10 (symbol record) ++
+      encode_bytes 2 (series record) ++
+      encode_uint 4 (expiry_date record) ++
+      encode_uint 4 (strike_price record) ++
+      encode_bytes 2 (option_type record) ++
+      encode_uint 2 (ca_level record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_bytes 6 bytes with
+      | None => None
+      | Some (instrument_name_value, bytes) =>
+          match decode_bytes 10 bytes with
+          | None => None
+          | Some (symbol_value, bytes) =>
+              match decode_bytes 2 bytes with
+              | None => None
+              | Some (series_value, bytes) =>
+                  match decode_uint 4 bytes with
+                  | None => None
+                  | Some (expiry_date_value, bytes) =>
+                      match decode_uint 4 bytes with
+                      | None => None
+                      | Some (strike_price_value, bytes) =>
+                          match decode_bytes 2 bytes with
+                          | None => None
+                          | Some (option_type_value, bytes) =>
+                              match decode_uint 2 bytes with
+                              | None => None
+                              | Some (ca_level_value, bytes) =>
+                                  Some ({| instrument_name := instrument_name_value; symbol := symbol_value; series := series_value; expiry_date := expiry_date_value; strike_price := strike_price_value; option_type := option_type_value; ca_level := ca_level_value |}, bytes)
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 30.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_bytes_length, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 bound_6]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_bytes by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_uint by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_uint by exact bound_6.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End SecInfo2.
+
+  Module StMarketStatus.
+
+    (** ST_MARKET_STATUS *)
+    Record t := {
+      market_status_normal : N;
+      market_status_oddlot : N;
+      market_status_spot : N;
+      market_status_auction : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (market_status_normal record < 256 ^ N.of_nat 2)%N /\
+      (market_status_oddlot record < 256 ^ N.of_nat 2)%N /\
+      (market_status_spot record < 256 ^ N.of_nat 2)%N /\
+      (market_status_auction record < 256 ^ N.of_nat 2)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 2 (market_status_normal record) ++
+      encode_uint 2 (market_status_oddlot record) ++
+      encode_uint 2 (market_status_spot record) ++
+      encode_uint 2 (market_status_auction record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 2 bytes with
+      | None => None
+      | Some (market_status_normal_value, bytes) =>
+          match decode_uint 2 bytes with
+          | None => None
+          | Some (market_status_oddlot_value, bytes) =>
+              match decode_uint 2 bytes with
+              | None => None
+              | Some (market_status_spot_value, bytes) =>
+                  match decode_uint 2 bytes with
+                  | None => None
+                  | Some (market_status_auction_value, bytes) =>
+                      Some ({| market_status_normal := market_status_normal_value; market_status_oddlot := market_status_oddlot_value; market_status_spot := market_status_spot_value; market_status_auction := market_status_auction_value |}, bytes)
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 8.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 bound_3]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_uint by exact bound_1.
+      rewrite decode_encode_uint by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec]. Defined.
+
+  End StMarketStatus.
+
+  Module StExMarketStatus.
+
+    (** ST_EX_MARKET_STATUS *)
+    Record t := {
+      ex_market_status_normal : N;
+      ex_market_status_oddlot : N;
+      ex_market_status_spot : N;
+      ex_market_status_auction : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (ex_market_status_normal record < 256 ^ N.of_nat 2)%N /\
+      (ex_market_status_oddlot record < 256 ^ N.of_nat 2)%N /\
+      (ex_market_status_spot record < 256 ^ N.of_nat 2)%N /\
+      (ex_market_status_auction record < 256 ^ N.of_nat 2)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 2 (ex_market_status_normal record) ++
+      encode_uint 2 (ex_market_status_oddlot record) ++
+      encode_uint 2 (ex_market_status_spot record) ++
+      encode_uint 2 (ex_market_status_auction record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 2 bytes with
+      | None => None
+      | Some (ex_market_status_normal_value, bytes) =>
+          match decode_uint 2 bytes with
+          | None => None
+          | Some (ex_market_status_oddlot_value, bytes) =>
+              match decode_uint 2 bytes with
+              | None => None
+              | Some (ex_market_status_spot_value, bytes) =>
+                  match decode_uint 2 bytes with
+                  | None => None
+                  | Some (ex_market_status_auction_value, bytes) =>
+                      Some ({| ex_market_status_normal := ex_market_status_normal_value; ex_market_status_oddlot := ex_market_status_oddlot_value; ex_market_status_spot := ex_market_status_spot_value; ex_market_status_auction := ex_market_status_auction_value |}, bytes)
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 8.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 bound_3]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_uint by exact bound_1.
+      rewrite decode_encode_uint by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec]. Defined.
+
+  End StExMarketStatus.
+
+  Module StPlMarketStatus.
+
+    (** ST_PL_MARKET_STATUS *)
+    Record t := {
+      pl_market_status_normal : N;
+      pl_market_status_oddlot : N;
+      pl_market_status_spot : N;
+      pl_market_status_auction : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (pl_market_status_normal record < 256 ^ N.of_nat 2)%N /\
+      (pl_market_status_oddlot record < 256 ^ N.of_nat 2)%N /\
+      (pl_market_status_spot record < 256 ^ N.of_nat 2)%N /\
+      (pl_market_status_auction record < 256 ^ N.of_nat 2)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 2 (pl_market_status_normal record) ++
+      encode_uint 2 (pl_market_status_oddlot record) ++
+      encode_uint 2 (pl_market_status_spot record) ++
+      encode_uint 2 (pl_market_status_auction record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 2 bytes with
+      | None => None
+      | Some (pl_market_status_normal_value, bytes) =>
+          match decode_uint 2 bytes with
+          | None => None
+          | Some (pl_market_status_oddlot_value, bytes) =>
+              match decode_uint 2 bytes with
+              | None => None
+              | Some (pl_market_status_spot_value, bytes) =>
+                  match decode_uint 2 bytes with
+                  | None => None
+                  | Some (pl_market_status_auction_value, bytes) =>
+                      Some ({| pl_market_status_normal := pl_market_status_normal_value; pl_market_status_oddlot := pl_market_status_oddlot_value; pl_market_status_spot := pl_market_status_spot_value; pl_market_status_auction := pl_market_status_auction_value |}, bytes)
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 8.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 bound_3]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_uint by exact bound_1.
+      rewrite decode_encode_uint by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec]. Defined.
+
+  End StPlMarketStatus.
 
 End NseFoBroadcastV950.

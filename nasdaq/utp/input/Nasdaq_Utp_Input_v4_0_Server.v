@@ -26,6 +26,7 @@ Import ListNotations.
       - the dispatch that chooses a message by its type
       - a run counted by a field
       - a field of no fixed width
+      - a field present only on a condition
       - a length prefix framing what follows
 
     License: MIT No Attribution
@@ -88,21 +89,21 @@ Module NasdaqUtpInputV40Server.
 
     (** UTP Participant Input message header — fixed Version + Message Category prefix common to inbound and return messages *)
     Record t := {
-      version : N;
+      version : list byte;
       message_category : list byte;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
-      (version record < 256 ^ N.of_nat 1)%N /\
+      Datatypes.length (version record) = 1 /\
       Datatypes.length (message_category record) = 1.
 
     Definition encode (record : t) : list byte :=
-      encode_uint 1 (version record) ++
+      encode_bytes 1 (version record) ++
       encode_bytes 1 (message_category record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint 1 bytes with
+      match decode_bytes 1 bytes with
       | None => None
       | Some (version_value, bytes) =>
           match decode_bytes 1 bytes with
@@ -115,7 +116,7 @@ Module NasdaqUtpInputV40Server.
     Theorem encode_length : forall record, Datatypes.length (encode record) = 2.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+      rewrite !length_app, !encode_bytes_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
@@ -125,7 +126,7 @@ Module NasdaqUtpInputV40Server.
       destruct bound as [bound_0 bound_1].
       unfold decode, encode.
       rewrite <- !app_assoc.
-      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_0.
       rewrite decode_encode_bytes by exact bound_1.
       destruct record. reflexivity.
     Qed.
@@ -3277,105 +3278,6 @@ Module NasdaqUtpInputV40Server.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
   End SequenceAcknowledgementMessage.
-
-  Module ParticipantInputWarningMessage.
-
-    (** Participant Input Warning Message (aW). Sent when an inbound quote message would exceed odd-lot price-level limits. Carries the unprocessed price levels as attachments whose form is selected by olAttachmenType (2=Short, 3=Long, 5=ADF MPID). The attached price levels are not enumerated as Pdf.xml groups in this version — extend in a follow-up release when the loader's value-gated Optional rules are wired through Edits.xml. *)
-    Record t := {
-      orig : list byte;
-      sip_time : N;
-      feed_sequence : N;
-      part_token : N;
-      warning_code : N;
-      symbol_long : list byte;
-      ol_attachmen_type : list byte;
-      ol_attachment_count : N;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      Datatypes.length (orig record) = 2 /\
-      (sip_time record < 256 ^ N.of_nat 8)%N /\
-      (feed_sequence record < 256 ^ N.of_nat 8)%N /\
-      (part_token record < 256 ^ N.of_nat 8)%N /\
-      (warning_code record < 256 ^ N.of_nat 2)%N /\
-      Datatypes.length (symbol_long record) = 11 /\
-      Datatypes.length (ol_attachmen_type record) = 1 /\
-      (ol_attachment_count record < 256 ^ N.of_nat 2)%N.
-
-    Definition encode (record : t) : list byte :=
-      encode_bytes 2 (orig record) ++
-      encode_uint 8 (sip_time record) ++
-      encode_uint 8 (feed_sequence record) ++
-      encode_uint 8 (part_token record) ++
-      encode_uint 2 (warning_code record) ++
-      encode_bytes 11 (symbol_long record) ++
-      encode_bytes 1 (ol_attachmen_type record) ++
-      encode_uint 2 (ol_attachment_count record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_bytes 2 bytes with
-      | None => None
-      | Some (orig_value, bytes) =>
-          match decode_uint 8 bytes with
-          | None => None
-          | Some (sip_time_value, bytes) =>
-              match decode_uint 8 bytes with
-              | None => None
-              | Some (feed_sequence_value, bytes) =>
-                  match decode_uint 8 bytes with
-                  | None => None
-                  | Some (part_token_value, bytes) =>
-                      match decode_uint 2 bytes with
-                      | None => None
-                      | Some (warning_code_value, bytes) =>
-                          match decode_bytes 11 bytes with
-                          | None => None
-                          | Some (symbol_long_value, bytes) =>
-                              match decode_bytes 1 bytes with
-                              | None => None
-                              | Some (ol_attachmen_type_value, bytes) =>
-                                  match decode_uint 2 bytes with
-                                  | None => None
-                                  | Some (ol_attachment_count_value, bytes) =>
-                                      Some ({| orig := orig_value; sip_time := sip_time_value; feed_sequence := feed_sequence_value; part_token := part_token_value; warning_code := warning_code_value; symbol_long := symbol_long_value; ol_attachmen_type := ol_attachmen_type_value; ol_attachment_count := ol_attachment_count_value |}, bytes)
-                                  end
-                              end
-                          end
-                      end
-                  end
-              end
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 42.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length, !encode_uint_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 bound_7]]]]]]].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_bytes by exact bound_0.
-      rewrite decode_encode_uint by exact bound_1.
-      rewrite decode_encode_uint by exact bound_2.
-      rewrite decode_encode_uint by exact bound_3.
-      rewrite decode_encode_uint by exact bound_4.
-      rewrite decode_encode_bytes by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_uint by exact bound_7.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
-
-  End ParticipantInputWarningMessage.
 
   Module StartOfDayMessage.
 

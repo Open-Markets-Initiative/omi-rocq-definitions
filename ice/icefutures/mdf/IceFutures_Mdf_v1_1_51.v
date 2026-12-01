@@ -24,7 +24,7 @@ Import ListNotations.
     What this definition does not state, and the model does:
       - a run counted by a field
       - a field read in bits
-      - a field of no fixed width
+      - a length prefix framing what follows
 
     License: MIT No Attribution
   *)

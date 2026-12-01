@@ -1357,7 +1357,7 @@ Module NsmEquitiesTotalViewPlusV10Udp.
       stock_locate : N;
       timestamp : N;
       order_reference_number : N;
-      canceled_shares : N;
+      cancelled_shares : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
@@ -1365,13 +1365,13 @@ Module NsmEquitiesTotalViewPlusV10Udp.
       (stock_locate record < 256 ^ N.of_nat 2)%N /\
       (timestamp record < 256 ^ N.of_nat 8)%N /\
       (order_reference_number record < 256 ^ N.of_nat 8)%N /\
-      (canceled_shares record < 256 ^ N.of_nat 4)%N.
+      (cancelled_shares record < 256 ^ N.of_nat 4)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint 2 (stock_locate record) ++
       encode_uint 8 (timestamp record) ++
       encode_uint 8 (order_reference_number record) ++
-      encode_uint 4 (canceled_shares record).
+      encode_uint 4 (cancelled_shares record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint 2 bytes with
@@ -1385,8 +1385,8 @@ Module NsmEquitiesTotalViewPlusV10Udp.
               | Some (order_reference_number_value, bytes) =>
                   match decode_uint 4 bytes with
                   | None => None
-                  | Some (canceled_shares_value, bytes) =>
-                      Some ({| stock_locate := stock_locate_value; timestamp := timestamp_value; order_reference_number := order_reference_number_value; canceled_shares := canceled_shares_value |}, bytes)
+                  | Some (cancelled_shares_value, bytes) =>
+                      Some ({| stock_locate := stock_locate_value; timestamp := timestamp_value; order_reference_number := order_reference_number_value; cancelled_shares := cancelled_shares_value |}, bytes)
                   end
               end
           end
