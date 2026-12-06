@@ -1125,6 +1125,65 @@ Module NseCdOrderEntryV64Server.
 
   End TradeCancelOutMessage.
 
+  Module SignOffRequestOutMessage.
+
+    (** 2321 SIGNOFF_OUT 190 I, carried in the SIGNOFF_OUT structure *)
+    Record t := {
+      user_id : N;
+      reserved_145 : list byte;
+      reserved_1 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (user_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (reserved_145 record) = 145 /\
+      Datatypes.length (reserved_1 record) = 1.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (user_id record) ++
+      encode_bytes 145 (reserved_145 record) ++
+      encode_bytes 1 (reserved_1 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (user_id_value, bytes) =>
+          match decode_bytes 145 bytes with
+          | None => None
+          | Some (reserved_145_value, bytes) =>
+              match decode_bytes 1 bytes with
+              | None => None
+              | Some (reserved_1_value, bytes) =>
+                  Some ({| user_id := user_id_value; reserved_145 := reserved_145_value; reserved_1 := reserved_1_value |}, bytes)
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 150.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 bound_2]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End SignOffRequestOutMessage.
+
   Module ErrorResponseOutMessage.
 
     (** 2302 MS_ERROR_RESPONSE 182 I, carried in the MS_ERROR_RESPONSE structure *)
@@ -1538,6 +1597,207 @@ Module NseCdOrderEntryV64Server.
 
   End ColUserStatusChangeOutMessage.
 
+  Module BcastContMsgMessage.
+
+    (** 5294 MS_BCAST_CONT_MESSAGE 244 B, carried in the MS_BCAST_CONT_MESSAGE structure *)
+    Record t := {
+      stream_number : N;
+      status : N;
+      reserved_200 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (stream_number record < 256 ^ N.of_nat 2)%N /\
+      (status record < 256 ^ N.of_nat 2)%N /\
+      Datatypes.length (reserved_200 record) = 200.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 2 (stream_number record) ++
+      encode_uint 2 (status record) ++
+      encode_bytes 200 (reserved_200 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 2 bytes with
+      | None => None
+      | Some (stream_number_value, bytes) =>
+          match decode_uint 2 bytes with
+          | None => None
+          | Some (status_value, bytes) =>
+              match decode_bytes 200 bytes with
+              | None => None
+              | Some (reserved_200_value, bytes) =>
+                  Some ({| stream_number := stream_number_value; status := status_value; reserved_200 := reserved_200_value |}, bytes)
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 204.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 bound_2]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_uint by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End BcastContMsgMessage.
+
+  Module CtrlMsgToTraderMessage.
+
+    (** 5295 MS_TRADER_INT_MSG 290 B, carried in the MS_TRADER_INT_MSG structure *)
+    Record t := {
+      trader_id : N;
+      action_code : list byte;
+      reserved_1 : list byte;
+      broad_cast_message_length : N;
+      broad_cast_message : list byte;
+      second_reserved_1 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (trader_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (action_code record) = 3 /\
+      Datatypes.length (reserved_1 record) = 1 /\
+      (broad_cast_message_length record < 256 ^ N.of_nat 2)%N /\
+      Datatypes.length (broad_cast_message record) = 239 /\
+      Datatypes.length (second_reserved_1 record) = 1.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (trader_id record) ++
+      encode_bytes 3 (action_code record) ++
+      encode_bytes 1 (reserved_1 record) ++
+      encode_uint 2 (broad_cast_message_length record) ++
+      encode_bytes 239 (broad_cast_message record) ++
+      encode_bytes 1 (second_reserved_1 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (trader_id_value, bytes) =>
+          match decode_bytes 3 bytes with
+          | None => None
+          | Some (action_code_value, bytes) =>
+              match decode_bytes 1 bytes with
+              | None => None
+              | Some (reserved_1_value, bytes) =>
+                  match decode_uint 2 bytes with
+                  | None => None
+                  | Some (broad_cast_message_length_value, bytes) =>
+                      match decode_bytes 239 bytes with
+                      | None => None
+                      | Some (broad_cast_message_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (second_reserved_1_value, bytes) =>
+                              Some ({| trader_id := trader_id_value; action_code := action_code_value; reserved_1 := reserved_1_value; broad_cast_message_length := broad_cast_message_length_value; broad_cast_message := broad_cast_message_value; second_reserved_1 := second_reserved_1_value |}, bytes)
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 250.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 bound_5]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      rewrite decode_encode_uint by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End CtrlMsgToTraderMessage.
+
+  Module UserTrdModCxlStatusChgOutMessage.
+
+    (** 5739 USER_TRD_MOD/CXL_STATUS_CHG_RESP 46 I, carried in the USER_TRD_MOD/CXL_STATUS_CHG_RESP structure *)
+    Record t := {
+      user_id : N;
+      trd_mod_cxl_bit : list byte;
+      reserved_1 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (user_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (trd_mod_cxl_bit record) = 1 /\
+      Datatypes.length (reserved_1 record) = 1.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (user_id record) ++
+      encode_bytes 1 (trd_mod_cxl_bit record) ++
+      encode_bytes 1 (reserved_1 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (user_id_value, bytes) =>
+          match decode_bytes 1 bytes with
+          | None => None
+          | Some (trd_mod_cxl_bit_value, bytes) =>
+              match decode_bytes 1 bytes with
+              | None => None
+              | Some (reserved_1_value, bytes) =>
+                  Some ({| user_id := user_id_value; trd_mod_cxl_bit := trd_mod_cxl_bit_value; reserved_1 := reserved_1_value |}, bytes)
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 6.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 bound_2]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End UserTrdModCxlStatusChgOutMessage.
+
   Module UpdateLocaldbHeaderMessage.
 
     (** 7307 UPDATE_LDB_HEADER 42 I, carried in the UPDATE_LDB_HEADER structure *)
@@ -1902,5 +2162,64 @@ Module NseCdOrderEntryV64Server.
     Proof. decide equality; solve [apply N.eq_dec]. Defined.
 
   End SecureBoxRegistrationReMessage.
+
+  Module BcastFailoverContMsgMessage.
+
+    (** 29024 MS_BCAST_CONT_MESSAGE 244 B/I, carried in the MS_BCAST_CONT_MESSAGE structure *)
+    Record t := {
+      stream_number : N;
+      status : N;
+      reserved_200 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (stream_number record < 256 ^ N.of_nat 2)%N /\
+      (status record < 256 ^ N.of_nat 2)%N /\
+      Datatypes.length (reserved_200 record) = 200.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 2 (stream_number record) ++
+      encode_uint 2 (status record) ++
+      encode_bytes 200 (reserved_200 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 2 bytes with
+      | None => None
+      | Some (stream_number_value, bytes) =>
+          match decode_uint 2 bytes with
+          | None => None
+          | Some (status_value, bytes) =>
+              match decode_bytes 200 bytes with
+              | None => None
+              | Some (reserved_200_value, bytes) =>
+                  Some ({| stream_number := stream_number_value; status := status_value; reserved_200 := reserved_200_value |}, bytes)
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 204.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 bound_2]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_uint by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End BcastFailoverContMsgMessage.
 
 End NseCdOrderEntryV64Server.

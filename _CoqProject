@@ -2268,6 +2268,12 @@ nse/nsecom/snapshot/NseCom_Snapshot_v7_0_Tcp.v
 nse/nsecom/snapshot/NseCom_Snapshot_v7_1_Client.v
 nse/nsecom/snapshot/NseCom_Snapshot_v7_1_Response.v
 nse/nsecom/snapshot/NseCom_Snapshot_v7_1_Tcp.v
+nse/nseegr/broadcast/NseEgr_Broadcast_v1_3.v
+nse/nseegr/orderentry/NseEgr_OrderEntry_NnfDirect_v1_3_Client.v
+nse/nseegr/orderentry/NseEgr_OrderEntry_NnfDirect_v1_3_Server.v
+nse/nseegr/orderentry/NseEgr_OrderEntry_NnfTrimmed_v1_3.v
+nse/nseegr/orderentry/NseEgr_OrderEntry_Nnf_v1_3_Client.v
+nse/nseegr/orderentry/NseEgr_OrderEntry_Nnf_v1_3_Server.v
 nse/nsefo/broadcast/NseFo_Broadcast_v9_50.v
 nse/nsefo/broadcast/NseFo_Broadcast_v9_51.v
 nse/nsefo/dropcopy/NseFo_DropCopy_v3_0_Client.v

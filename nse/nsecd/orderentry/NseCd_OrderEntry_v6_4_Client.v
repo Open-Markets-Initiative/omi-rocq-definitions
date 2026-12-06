@@ -888,6 +888,65 @@ Module NseCdOrderEntryV64Client.
 
   End ColUserStatusChangeInMessage.
 
+  Module UserTrdModCxlStatusChgInMessage.
+
+    (** 5738 USER_TRD_MOD/CXL_STATUS_CHG_REQ 52 I, carried in the USER_TRD_MOD/CXL_STATUS_CHG_REQ structure *)
+    Record t := {
+      user_id : N;
+      trd_mod_cxl_bit : list byte;
+      reserved_7 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (user_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (trd_mod_cxl_bit record) = 1 /\
+      Datatypes.length (reserved_7 record) = 7.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (user_id record) ++
+      encode_bytes 1 (trd_mod_cxl_bit record) ++
+      encode_bytes 7 (reserved_7 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (user_id_value, bytes) =>
+          match decode_bytes 1 bytes with
+          | None => None
+          | Some (trd_mod_cxl_bit_value, bytes) =>
+              match decode_bytes 7 bytes with
+              | None => None
+              | Some (reserved_7_value, bytes) =>
+                  Some ({| user_id := user_id_value; trd_mod_cxl_bit := trd_mod_cxl_bit_value; reserved_7 := reserved_7_value |}, bytes)
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 12.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 bound_2]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End UserTrdModCxlStatusChgInMessage.
+
   Module StMarketStatus.
 
     (** ST_MARKET_STATUS *)

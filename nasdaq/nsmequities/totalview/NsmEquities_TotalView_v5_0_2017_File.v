@@ -82,7 +82,7 @@ Module NsmEquitiesTotalViewV502017File.
 
   Module SystemEventMessage.
 
-    (** Reflects the number of seconds past midnight that the Timestamp message was generated. *)
+    (** The system event message type is used to signal a market or data feed handler event. *)
     Record t := {
       stock_locate : N;
       tracking_number : N;
