@@ -2292,6 +2292,8 @@ nse/nsefo/orderentry/NseFo_OrderEntry_Nnf_v9_50_Client.v
 nse/nsefo/orderentry/NseFo_OrderEntry_Nnf_v9_50_Server.v
 nse/nsefo/orderentry/NseFo_OrderEntry_Nnf_v9_51_Client.v
 nse/nsefo/orderentry/NseFo_OrderEntry_Nnf_v9_51_Server.v
+nse/nsefo/orderentry/NseFo_OrderEntry_v9_50_Basic_Client.v
+nse/nsefo/orderentry/NseFo_OrderEntry_v9_50_Basic_Server.v
 nse/nsefo/recovery/NseFo_Recovery_v6_8_Client.v
 nse/nsefo/recovery/NseFo_Recovery_v6_8_Tcp.v
 nse/nsefo/recovery/NseFo_Recovery_v6_9_Client.v
