@@ -23,7 +23,6 @@ Import ListNotations.
 
     What this definition does not state, and the model does:
       - a run filling what frames it
-      - a field of no fixed width
       - a run of a stated number of entries
 
     License: MIT No Attribution
@@ -374,6 +373,180 @@ Module CurrenexForexNowV10.
     Proof. decide equality; solve [apply N.eq_dec]. Defined.
 
   End InstrumentInfoAckMessage.
+
+  Module SubscriptionRequestMessage.
+
+    (** Request market data for a specific instrument *)
+    Record t := {
+      session_id : N;
+      subscription_type : list byte;
+      instrument_index : N;
+      subscribe_to_now_depth_of_book : list byte;
+      subscribe_to_now_paid_given_with_bucketed_size : list byte;
+      subscribe_to_now_wamr_with_confidence_factor : list byte;
+      subscribe_to_now_mid_activity_indicator : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (session_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (subscription_type record) = 1 /\
+      (instrument_index record < 256 ^ N.of_nat 2)%N /\
+      Datatypes.length (subscribe_to_now_depth_of_book record) = 1 /\
+      Datatypes.length (subscribe_to_now_paid_given_with_bucketed_size record) = 1 /\
+      Datatypes.length (subscribe_to_now_wamr_with_confidence_factor record) = 1 /\
+      Datatypes.length (subscribe_to_now_mid_activity_indicator record) = 1.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (session_id record) ++
+      encode_bytes 1 (subscription_type record) ++
+      encode_uint 2 (instrument_index record) ++
+      encode_bytes 1 (subscribe_to_now_depth_of_book record) ++
+      encode_bytes 1 (subscribe_to_now_paid_given_with_bucketed_size record) ++
+      encode_bytes 1 (subscribe_to_now_wamr_with_confidence_factor record) ++
+      encode_bytes 1 (subscribe_to_now_mid_activity_indicator record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (session_id_value, bytes) =>
+          match decode_bytes 1 bytes with
+          | None => None
+          | Some (subscription_type_value, bytes) =>
+              match decode_uint 2 bytes with
+              | None => None
+              | Some (instrument_index_value, bytes) =>
+                  match decode_bytes 1 bytes with
+                  | None => None
+                  | Some (subscribe_to_now_depth_of_book_value, bytes) =>
+                      match decode_bytes 1 bytes with
+                      | None => None
+                      | Some (subscribe_to_now_paid_given_with_bucketed_size_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (subscribe_to_now_wamr_with_confidence_factor_value, bytes) =>
+                              match decode_bytes 1 bytes with
+                              | None => None
+                              | Some (subscribe_to_now_mid_activity_indicator_value, bytes) =>
+                                  Some ({| session_id := session_id_value; subscription_type := subscription_type_value; instrument_index := instrument_index_value; subscribe_to_now_depth_of_book := subscribe_to_now_depth_of_book_value; subscribe_to_now_paid_given_with_bucketed_size := subscribe_to_now_paid_given_with_bucketed_size_value; subscribe_to_now_wamr_with_confidence_factor := subscribe_to_now_wamr_with_confidence_factor_value; subscribe_to_now_mid_activity_indicator := subscribe_to_now_mid_activity_indicator_value |}, bytes)
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 11.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 bound_6]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_uint by exact bound_2.
+      rewrite decode_encode_bytes by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_bytes by exact bound_6.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End SubscriptionRequestMessage.
+
+  Module MassSubscriptionRequestMessage.
+
+    (** Subscribe or unsubscribe all instruments at once *)
+    Record t := {
+      session_id : N;
+      subscription_type : list byte;
+      subscribe_to_now_depth_of_book : list byte;
+      subscribe_to_now_paid_given_with_bucketed_size : list byte;
+      subscribe_to_now_wamr_with_confidence_factor : list byte;
+      subscribe_to_now_mid_activity_indicator : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (session_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (subscription_type record) = 1 /\
+      Datatypes.length (subscribe_to_now_depth_of_book record) = 1 /\
+      Datatypes.length (subscribe_to_now_paid_given_with_bucketed_size record) = 1 /\
+      Datatypes.length (subscribe_to_now_wamr_with_confidence_factor record) = 1 /\
+      Datatypes.length (subscribe_to_now_mid_activity_indicator record) = 1.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint 4 (session_id record) ++
+      encode_bytes 1 (subscription_type record) ++
+      encode_bytes 1 (subscribe_to_now_depth_of_book record) ++
+      encode_bytes 1 (subscribe_to_now_paid_given_with_bucketed_size record) ++
+      encode_bytes 1 (subscribe_to_now_wamr_with_confidence_factor record) ++
+      encode_bytes 1 (subscribe_to_now_mid_activity_indicator record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint 4 bytes with
+      | None => None
+      | Some (session_id_value, bytes) =>
+          match decode_bytes 1 bytes with
+          | None => None
+          | Some (subscription_type_value, bytes) =>
+              match decode_bytes 1 bytes with
+              | None => None
+              | Some (subscribe_to_now_depth_of_book_value, bytes) =>
+                  match decode_bytes 1 bytes with
+                  | None => None
+                  | Some (subscribe_to_now_paid_given_with_bucketed_size_value, bytes) =>
+                      match decode_bytes 1 bytes with
+                      | None => None
+                      | Some (subscribe_to_now_wamr_with_confidence_factor_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (subscribe_to_now_mid_activity_indicator_value, bytes) =>
+                              Some ({| session_id := session_id_value; subscription_type := subscription_type_value; subscribe_to_now_depth_of_book := subscribe_to_now_depth_of_book_value; subscribe_to_now_paid_given_with_bucketed_size := subscribe_to_now_paid_given_with_bucketed_size_value; subscribe_to_now_wamr_with_confidence_factor := subscribe_to_now_wamr_with_confidence_factor_value; subscribe_to_now_mid_activity_indicator := subscribe_to_now_mid_activity_indicator_value |}, bytes)
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 9.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 bound_5]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_bytes by exact bound_2.
+      rewrite decode_encode_bytes by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End MassSubscriptionRequestMessage.
 
   Module SubscriptionReplyMessage.
 
