@@ -23,6 +23,7 @@ Import ListNotations.
 
     What this definition does not state, and the model does:
       - a Reassemble rule
+      - a length prefix framing what follows
       - the dispatch that chooses a message by its type
       - a field read in bits
       - a block whose stated length holds more than its fields
@@ -83,57 +84,6 @@ Module MemxOptionsMemoV13Client.
     Proof. decide equality; solve [apply N.eq_dec]. Defined.
 
   End CommonHeader.
-
-  Module LoginRequestMessage.
-
-    (** Memx Tcp Login message *)
-    Record t := {
-      token_type : list byte;
-      token : list byte;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      Datatypes.length (token_type record) = 1 /\
-      Datatypes.length (token record) = 1.
-
-    Definition encode (record : t) : list byte :=
-      encode_bytes 1 (token_type record) ++
-      encode_bytes 1 (token record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_bytes 1 bytes with
-      | None => None
-      | Some (token_type_value, bytes) =>
-          match decode_bytes 1 bytes with
-          | None => None
-          | Some (token_value, bytes) =>
-              Some ({| token_type := token_type_value; token := token_value |}, bytes)
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 2.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 bound_1].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_bytes by exact bound_0.
-      rewrite decode_encode_bytes by exact bound_1.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
-
-  End LoginRequestMessage.
 
   Module ReplayRequestMessage.
 

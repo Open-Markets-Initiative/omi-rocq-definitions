@@ -1820,6 +1820,81 @@ Module SapphireOptionsExpressOrdersV12.
 
   End SeriesAssignmentResponse.
 
+  Module StandardBinaryOrderCancel.
+
+    (** Firms can use this format to send a single Cancel of a Standard Order in the Liquidity Unit field of the Bulk Liquidity message *)
+    Record t := {
+      client_order_id : N;
+      mpid : list byte;
+      product_id : N;
+      target_client_order_id : N;
+      reserved_23 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (client_order_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (mpid record) = 4 /\
+      (product_id record < 256 ^ N.of_nat 4)%N /\
+      (target_client_order_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (reserved_23 record) = 23.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (client_order_id record) ++
+      encode_bytes 4 (mpid record) ++
+      encode_uint_le 4 (product_id record) ++
+      encode_uint_le 4 (target_client_order_id record) ++
+      encode_bytes 23 (reserved_23 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint_le 4 bytes with
+      | None => None
+      | Some (client_order_id_value, bytes) =>
+          match decode_bytes 4 bytes with
+          | None => None
+          | Some (mpid_value, bytes) =>
+              match decode_uint_le 4 bytes with
+              | None => None
+              | Some (product_id_value, bytes) =>
+                  match decode_uint_le 4 bytes with
+                  | None => None
+                  | Some (target_client_order_id_value, bytes) =>
+                      match decode_bytes 23 bytes with
+                      | None => None
+                      | Some (reserved_23_value, bytes) =>
+                          Some ({| client_order_id := client_order_id_value; mpid := mpid_value; product_id := product_id_value; target_client_order_id := target_client_order_id_value; reserved_23 := reserved_23_value |}, bytes)
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 39.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 bound_4]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint_le by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_uint_le by exact bound_2.
+      rewrite decode_encode_uint_le by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End StandardBinaryOrderCancel.
+
   Module ComplexBinaryOrderRequest.
 
     (** This is the format for a Complex Binary Order message that can be sent to match with a resting Complex orders on the complex book *)

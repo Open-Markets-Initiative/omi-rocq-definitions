@@ -860,7 +860,7 @@ Module NyseEquitiesBqtV21A.
       source_time : N;
       source_time_ns : N;
       symbol_index : N;
-      next_source_seq_num : N;
+      next_source_seq_number : N;
       market_id : N;
     }.
 
@@ -869,14 +869,14 @@ Module NyseEquitiesBqtV21A.
       (source_time record < 256 ^ N.of_nat 4)%N /\
       (source_time_ns record < 256 ^ N.of_nat 4)%N /\
       (symbol_index record < 256 ^ N.of_nat 4)%N /\
-      (next_source_seq_num record < 256 ^ N.of_nat 4)%N /\
+      (next_source_seq_number record < 256 ^ N.of_nat 4)%N /\
       (market_id record < 256 ^ N.of_nat 2)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (source_time record) ++
       encode_uint_le 4 (source_time_ns record) ++
       encode_uint_le 4 (symbol_index record) ++
-      encode_uint_le 4 (next_source_seq_num record) ++
+      encode_uint_le 4 (next_source_seq_number record) ++
       encode_uint_le 2 (market_id record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
@@ -891,11 +891,11 @@ Module NyseEquitiesBqtV21A.
               | Some (symbol_index_value, bytes) =>
                   match decode_uint_le 4 bytes with
                   | None => None
-                  | Some (next_source_seq_num_value, bytes) =>
+                  | Some (next_source_seq_number_value, bytes) =>
                       match decode_uint_le 2 bytes with
                       | None => None
                       | Some (market_id_value, bytes) =>
-                          Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; next_source_seq_num := next_source_seq_num_value; market_id := market_id_value |}, bytes)
+                          Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; next_source_seq_number := next_source_seq_number_value; market_id := market_id_value |}, bytes)
                       end
                   end
               end
@@ -930,12 +930,12 @@ Module NyseEquitiesBqtV21A.
 
   Module ConsolidatedSecurityStatusMessage.
 
-    (** This message informs clients of changes in the status of a specific security, such as Trading Halts, Short Sale Restriction state changes, etc. *)
+    (** This message is sent on both the BBO feed and the Trades feed. This message will be sent to inform the subscribers of Trading Halts on the securities traded. The Market ID allows clients to know which exchange is involved. *)
     Record t := {
       source_time : N;
       source_time_ns : N;
       symbol_index : N;
-      symbol_seq_num : N;
+      symbol_seq_number : N;
       security_status : list byte;
       halt_condition : list byte;
       market_id : N;
@@ -955,7 +955,7 @@ Module NyseEquitiesBqtV21A.
       (source_time record < 256 ^ N.of_nat 4)%N /\
       (source_time_ns record < 256 ^ N.of_nat 4)%N /\
       (symbol_index record < 256 ^ N.of_nat 4)%N /\
-      (symbol_seq_num record < 256 ^ N.of_nat 4)%N /\
+      (symbol_seq_number record < 256 ^ N.of_nat 4)%N /\
       Datatypes.length (security_status record) = 1 /\
       Datatypes.length (halt_condition record) = 1 /\
       (market_id record < 256 ^ N.of_nat 2)%N /\
@@ -973,7 +973,7 @@ Module NyseEquitiesBqtV21A.
       encode_uint_le 4 (source_time record) ++
       encode_uint_le 4 (source_time_ns record) ++
       encode_uint_le 4 (symbol_index record) ++
-      encode_uint_le 4 (symbol_seq_num record) ++
+      encode_uint_le 4 (symbol_seq_number record) ++
       encode_bytes 1 (security_status record) ++
       encode_bytes 1 (halt_condition record) ++
       encode_uint_le 2 (market_id record) ++
@@ -999,7 +999,7 @@ Module NyseEquitiesBqtV21A.
               | Some (symbol_index_value, bytes) =>
                   match decode_uint_le 4 bytes with
                   | None => None
-                  | Some (symbol_seq_num_value, bytes) =>
+                  | Some (symbol_seq_number_value, bytes) =>
                       match decode_bytes 1 bytes with
                       | None => None
                       | Some (security_status_value, bytes) =>
@@ -1036,7 +1036,7 @@ Module NyseEquitiesBqtV21A.
                                                                   match decode_bytes 1 bytes with
                                                                   | None => None
                                                                   | Some (session_state_value, bytes) =>
-                                                                      Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; security_status := security_status_value; halt_condition := halt_condition_value; market_id := market_id_value; reserved_binary_2 := reserved_binary_2_value; price_1 := price_1_value; price_2 := price_2_value; ssr_triggering_exchange_id := ssr_triggering_exchange_id_value; ssr_triggering_volume := ssr_triggering_volume_value; time := time_value; ssr_state := ssr_state_value; market_state := market_state_value; session_state := session_state_value |}, bytes)
+                                                                      Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_number := symbol_seq_number_value; security_status := security_status_value; halt_condition := halt_condition_value; market_id := market_id_value; reserved_binary_2 := reserved_binary_2_value; price_1 := price_1_value; price_2 := price_2_value; ssr_triggering_exchange_id := ssr_triggering_exchange_id_value; ssr_triggering_volume := ssr_triggering_volume_value; time := time_value; ssr_state := ssr_state_value; market_state := market_state_value; session_state := session_state_value |}, bytes)
                                                                   end
                                                               end
                                                           end
@@ -1091,228 +1091,6 @@ Module NyseEquitiesBqtV21A.
 
   End ConsolidatedSecurityStatusMessage.
 
-  Module BqtMessage.
-
-    (** This message is sent when an event causes a change in one or both sides of the BBO. *)
-    Record t := {
-      symbol_index : N;
-      symbol_seq_number : N;
-      ask_price : N;
-      ask_volume : N;
-      bid_price : N;
-      bid_volume : N;
-      ask_quote_condition : list byte;
-      bid_quote_condition : list byte;
-      retail_pricing_indicator : N;
-      market_id_of_best_ask : N;
-      market_id_of_best_bid : N;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      (symbol_index record < 256 ^ N.of_nat 4)%N /\
-      (symbol_seq_number record < 256 ^ N.of_nat 4)%N /\
-      (ask_price record < 256 ^ N.of_nat 4)%N /\
-      (ask_volume record < 256 ^ N.of_nat 4)%N /\
-      (bid_price record < 256 ^ N.of_nat 4)%N /\
-      (bid_volume record < 256 ^ N.of_nat 4)%N /\
-      Datatypes.length (ask_quote_condition record) = 1 /\
-      Datatypes.length (bid_quote_condition record) = 1 /\
-      (retail_pricing_indicator record < 256 ^ N.of_nat 1)%N /\
-      (market_id_of_best_ask record < 256 ^ N.of_nat 2)%N /\
-      (market_id_of_best_bid record < 256 ^ N.of_nat 2)%N.
-
-    Definition encode (record : t) : list byte :=
-      encode_uint_le 4 (symbol_index record) ++
-      encode_uint_le 4 (symbol_seq_number record) ++
-      encode_uint_le 4 (ask_price record) ++
-      encode_uint_le 4 (ask_volume record) ++
-      encode_uint_le 4 (bid_price record) ++
-      encode_uint_le 4 (bid_volume record) ++
-      encode_bytes 1 (ask_quote_condition record) ++
-      encode_bytes 1 (bid_quote_condition record) ++
-      encode_uint 1 (retail_pricing_indicator record) ++
-      encode_uint_le 2 (market_id_of_best_ask record) ++
-      encode_uint_le 2 (market_id_of_best_bid record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint_le 4 bytes with
-      | None => None
-      | Some (symbol_index_value, bytes) =>
-          match decode_uint_le 4 bytes with
-          | None => None
-          | Some (symbol_seq_number_value, bytes) =>
-              match decode_uint_le 4 bytes with
-              | None => None
-              | Some (ask_price_value, bytes) =>
-                  match decode_uint_le 4 bytes with
-                  | None => None
-                  | Some (ask_volume_value, bytes) =>
-                      match decode_uint_le 4 bytes with
-                      | None => None
-                      | Some (bid_price_value, bytes) =>
-                          match decode_uint_le 4 bytes with
-                          | None => None
-                          | Some (bid_volume_value, bytes) =>
-                              match decode_bytes 1 bytes with
-                              | None => None
-                              | Some (ask_quote_condition_value, bytes) =>
-                                  match decode_bytes 1 bytes with
-                                  | None => None
-                                  | Some (bid_quote_condition_value, bytes) =>
-                                      match decode_uint 1 bytes with
-                                      | None => None
-                                      | Some (retail_pricing_indicator_value, bytes) =>
-                                          match decode_uint_le 2 bytes with
-                                          | None => None
-                                          | Some (market_id_of_best_ask_value, bytes) =>
-                                              match decode_uint_le 2 bytes with
-                                              | None => None
-                                              | Some (market_id_of_best_bid_value, bytes) =>
-                                                  Some ({| symbol_index := symbol_index_value; symbol_seq_number := symbol_seq_number_value; ask_price := ask_price_value; ask_volume := ask_volume_value; bid_price := bid_price_value; bid_volume := bid_volume_value; ask_quote_condition := ask_quote_condition_value; bid_quote_condition := bid_quote_condition_value; retail_pricing_indicator := retail_pricing_indicator_value; market_id_of_best_ask := market_id_of_best_ask_value; market_id_of_best_bid := market_id_of_best_bid_value |}, bytes)
-                                              end
-                                          end
-                                      end
-                                  end
-                              end
-                          end
-                      end
-                  end
-              end
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 31.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length, !encode_uint_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 bound_10]]]]]]]]]].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_uint_le by exact bound_0.
-      rewrite decode_encode_uint_le by exact bound_1.
-      rewrite decode_encode_uint_le by exact bound_2.
-      rewrite decode_encode_uint_le by exact bound_3.
-      rewrite decode_encode_uint_le by exact bound_4.
-      rewrite decode_encode_uint_le by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
-      rewrite decode_encode_uint by exact bound_8.
-      rewrite decode_encode_uint_le by exact bound_9.
-      rewrite decode_encode_uint_le by exact bound_10.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
-
-  End BqtMessage.
-
-  Module ConsolidatedSingleSidedQuoteMessage.
-
-    (** This message is sent when an event causes a change in only one side of a BBO. *)
-    Record t := {
-      symbol_index : N;
-      symbol_seq_number : N;
-      side : list byte;
-      price : N;
-      volume : N;
-      quote_condition : list byte;
-      rpi_indicator : list byte;
-      market_id : N;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      (symbol_index record < 256 ^ N.of_nat 4)%N /\
-      (symbol_seq_number record < 256 ^ N.of_nat 4)%N /\
-      Datatypes.length (side record) = 1 /\
-      (price record < 256 ^ N.of_nat 4)%N /\
-      (volume record < 256 ^ N.of_nat 4)%N /\
-      Datatypes.length (quote_condition record) = 1 /\
-      Datatypes.length (rpi_indicator record) = 1 /\
-      (market_id record < 256 ^ N.of_nat 2)%N.
-
-    Definition encode (record : t) : list byte :=
-      encode_uint_le 4 (symbol_index record) ++
-      encode_uint_le 4 (symbol_seq_number record) ++
-      encode_bytes 1 (side record) ++
-      encode_uint_le 4 (price record) ++
-      encode_uint_le 4 (volume record) ++
-      encode_bytes 1 (quote_condition record) ++
-      encode_bytes 1 (rpi_indicator record) ++
-      encode_uint_le 2 (market_id record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint_le 4 bytes with
-      | None => None
-      | Some (symbol_index_value, bytes) =>
-          match decode_uint_le 4 bytes with
-          | None => None
-          | Some (symbol_seq_number_value, bytes) =>
-              match decode_bytes 1 bytes with
-              | None => None
-              | Some (side_value, bytes) =>
-                  match decode_uint_le 4 bytes with
-                  | None => None
-                  | Some (price_value, bytes) =>
-                      match decode_uint_le 4 bytes with
-                      | None => None
-                      | Some (volume_value, bytes) =>
-                          match decode_bytes 1 bytes with
-                          | None => None
-                          | Some (quote_condition_value, bytes) =>
-                              match decode_bytes 1 bytes with
-                              | None => None
-                              | Some (rpi_indicator_value, bytes) =>
-                                  match decode_uint_le 2 bytes with
-                                  | None => None
-                                  | Some (market_id_value, bytes) =>
-                                      Some ({| symbol_index := symbol_index_value; symbol_seq_number := symbol_seq_number_value; side := side_value; price := price_value; volume := volume_value; quote_condition := quote_condition_value; rpi_indicator := rpi_indicator_value; market_id := market_id_value |}, bytes)
-                                  end
-                              end
-                          end
-                      end
-                  end
-              end
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 21.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 bound_7]]]]]]].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_uint_le by exact bound_0.
-      rewrite decode_encode_uint_le by exact bound_1.
-      rewrite decode_encode_bytes by exact bound_2.
-      rewrite decode_encode_uint_le by exact bound_3.
-      rewrite decode_encode_uint_le by exact bound_4.
-      rewrite decode_encode_bytes by exact bound_5.
-      rewrite decode_encode_bytes by exact bound_6.
-      rewrite decode_encode_uint_le by exact bound_7.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
-
-  End ConsolidatedSingleSidedQuoteMessage.
-
   Module ConsolidatedTradeMessage.
 
     (** The Trade messages provided on the Trades feed are the same Trade messages provided to the Cta. All Trades are passed through and marked with the originating Market ID. *)
@@ -1320,7 +1098,7 @@ Module NyseEquitiesBqtV21A.
       source_time : N;
       source_time_ns : N;
       symbol_index : N;
-      symbol_seq_num : N;
+      symbol_seq_number : N;
       trade_id : N;
       price : N;
       volume : N;
@@ -1336,7 +1114,7 @@ Module NyseEquitiesBqtV21A.
       (source_time record < 256 ^ N.of_nat 4)%N /\
       (source_time_ns record < 256 ^ N.of_nat 4)%N /\
       (symbol_index record < 256 ^ N.of_nat 4)%N /\
-      (symbol_seq_num record < 256 ^ N.of_nat 4)%N /\
+      (symbol_seq_number record < 256 ^ N.of_nat 4)%N /\
       (trade_id record < 256 ^ N.of_nat 4)%N /\
       (price record < 256 ^ N.of_nat 4)%N /\
       (volume record < 256 ^ N.of_nat 4)%N /\
@@ -1350,7 +1128,7 @@ Module NyseEquitiesBqtV21A.
       encode_uint_le 4 (source_time record) ++
       encode_uint_le 4 (source_time_ns record) ++
       encode_uint_le 4 (symbol_index record) ++
-      encode_uint_le 4 (symbol_seq_num record) ++
+      encode_uint_le 4 (symbol_seq_number record) ++
       encode_uint_le 4 (trade_id record) ++
       encode_uint_le 4 (price record) ++
       encode_uint_le 4 (volume record) ++
@@ -1372,7 +1150,7 @@ Module NyseEquitiesBqtV21A.
               | Some (symbol_index_value, bytes) =>
                   match decode_uint_le 4 bytes with
                   | None => None
-                  | Some (symbol_seq_num_value, bytes) =>
+                  | Some (symbol_seq_number_value, bytes) =>
                       match decode_uint_le 4 bytes with
                       | None => None
                       | Some (trade_id_value, bytes) =>
@@ -1397,7 +1175,7 @@ Module NyseEquitiesBqtV21A.
                                                   match decode_uint_le 2 bytes with
                                                   | None => None
                                                   | Some (market_id_value, bytes) =>
-                                                      Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_num := symbol_seq_num_value; trade_id := trade_id_value; price := price_value; volume := volume_value; trade_condition_1 := trade_condition_1_value; trade_condition_2 := trade_condition_2_value; trade_condition_3 := trade_condition_3_value; trade_condition_4 := trade_condition_4_value; market_id := market_id_value |}, bytes)
+                                                      Some ({| source_time := source_time_value; source_time_ns := source_time_ns_value; symbol_index := symbol_index_value; symbol_seq_number := symbol_seq_number_value; trade_id := trade_id_value; price := price_value; volume := volume_value; trade_condition_1 := trade_condition_1_value; trade_condition_2 := trade_condition_2_value; trade_condition_3 := trade_condition_3_value; trade_condition_4 := trade_condition_4_value; market_id := market_id_value |}, bytes)
                                                   end
                                               end
                                           end
@@ -1444,7 +1222,7 @@ Module NyseEquitiesBqtV21A.
 
   End ConsolidatedTradeMessage.
 
-  Module ConsolidatedTradeCancelMessage.
+  Module ConsolidatedTradeCancelBustMessage.
 
     (** This message is sent when a trade is cancelled *)
     Record t := {
@@ -1525,7 +1303,7 @@ Module NyseEquitiesBqtV21A.
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
     Proof. decide equality; solve [apply N.eq_dec]. Defined.
 
-  End ConsolidatedTradeCancelMessage.
+  End ConsolidatedTradeCancelBustMessage.
 
   Module ConsolidatedTradeCorrectionMessage.
 

@@ -1707,6 +1707,586 @@ Module PearlOptionsExpressOrdersV20D.
 
   End SelfTradeProtectionDesignationResponse.
 
+  Module AutoReplaceOrder.
+
+    (** Firms can use this format to send a single AutoReplace Order in the Liquidity Unit field of the Bulk Liquidity message *)
+    Record t := {
+      client_order_id : N;
+      mpid : list byte;
+      product_id : N;
+      time_in_force_tif : list byte;
+      order_instruction : list byte;
+      origin : list byte;
+      mvp : N;
+      price : N;
+      size : N;
+      side : list byte;
+      open_close : list byte;
+      covered_uncovered : list byte;
+      clearing_account : list byte;
+      cmta : N;
+      account : list byte;
+      additional_text : list byte;
+      reserved_2 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (client_order_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (mpid record) = 4 /\
+      (product_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (time_in_force_tif record) = 1 /\
+      Datatypes.length (order_instruction record) = 1 /\
+      Datatypes.length (origin record) = 1 /\
+      (mvp record < 256 ^ N.of_nat 1)%N /\
+      (price record < 256 ^ N.of_nat 4)%N /\
+      (size record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (side record) = 1 /\
+      Datatypes.length (open_close record) = 1 /\
+      Datatypes.length (covered_uncovered record) = 1 /\
+      Datatypes.length (clearing_account record) = 5 /\
+      (cmta record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (account record) = 10 /\
+      Datatypes.length (additional_text record) = 8 /\
+      Datatypes.length (reserved_2 record) = 2.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (client_order_id record) ++
+      encode_bytes 4 (mpid record) ++
+      encode_uint_le 4 (product_id record) ++
+      encode_bytes 1 (time_in_force_tif record) ++
+      encode_bytes 1 (order_instruction record) ++
+      encode_bytes 1 (origin record) ++
+      encode_uint 1 (mvp record) ++
+      encode_uint_le 4 (price record) ++
+      encode_uint_le 4 (size record) ++
+      encode_bytes 1 (side record) ++
+      encode_bytes 1 (open_close record) ++
+      encode_bytes 1 (covered_uncovered record) ++
+      encode_bytes 5 (clearing_account record) ++
+      encode_uint_le 4 (cmta record) ++
+      encode_bytes 10 (account record) ++
+      encode_bytes 8 (additional_text record) ++
+      encode_bytes 2 (reserved_2 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint_le 4 bytes with
+      | None => None
+      | Some (client_order_id_value, bytes) =>
+          match decode_bytes 4 bytes with
+          | None => None
+          | Some (mpid_value, bytes) =>
+              match decode_uint_le 4 bytes with
+              | None => None
+              | Some (product_id_value, bytes) =>
+                  match decode_bytes 1 bytes with
+                  | None => None
+                  | Some (time_in_force_tif_value, bytes) =>
+                      match decode_bytes 1 bytes with
+                      | None => None
+                      | Some (order_instruction_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (origin_value, bytes) =>
+                              match decode_uint 1 bytes with
+                              | None => None
+                              | Some (mvp_value, bytes) =>
+                                  match decode_uint_le 4 bytes with
+                                  | None => None
+                                  | Some (price_value, bytes) =>
+                                      match decode_uint_le 4 bytes with
+                                      | None => None
+                                      | Some (size_value, bytes) =>
+                                          match decode_bytes 1 bytes with
+                                          | None => None
+                                          | Some (side_value, bytes) =>
+                                              match decode_bytes 1 bytes with
+                                              | None => None
+                                              | Some (open_close_value, bytes) =>
+                                                  match decode_bytes 1 bytes with
+                                                  | None => None
+                                                  | Some (covered_uncovered_value, bytes) =>
+                                                      match decode_bytes 5 bytes with
+                                                      | None => None
+                                                      | Some (clearing_account_value, bytes) =>
+                                                          match decode_uint_le 4 bytes with
+                                                          | None => None
+                                                          | Some (cmta_value, bytes) =>
+                                                              match decode_bytes 10 bytes with
+                                                              | None => None
+                                                              | Some (account_value, bytes) =>
+                                                                  match decode_bytes 8 bytes with
+                                                                  | None => None
+                                                                  | Some (additional_text_value, bytes) =>
+                                                                      match decode_bytes 2 bytes with
+                                                                      | None => None
+                                                                      | Some (reserved_2_value, bytes) =>
+                                                                          Some ({| client_order_id := client_order_id_value; mpid := mpid_value; product_id := product_id_value; time_in_force_tif := time_in_force_tif_value; order_instruction := order_instruction_value; origin := origin_value; mvp := mvp_value; price := price_value; size := size_value; side := side_value; open_close := open_close_value; covered_uncovered := covered_uncovered_value; clearing_account := clearing_account_value; cmta := cmta_value; account := account_value; additional_text := additional_text_value; reserved_2 := reserved_2_value |}, bytes)
+                                                                      end
+                                                                  end
+                                                              end
+                                                          end
+                                                      end
+                                                  end
+                                              end
+                                          end
+                                      end
+                                  end
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 56.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 [bound_15 bound_16]]]]]]]]]]]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint_le by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_uint_le by exact bound_2.
+      rewrite decode_encode_bytes by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint_le by exact bound_7.
+      rewrite decode_encode_uint_le by exact bound_8.
+      rewrite decode_encode_bytes by exact bound_9.
+      rewrite decode_encode_bytes by exact bound_10.
+      rewrite decode_encode_bytes by exact bound_11.
+      rewrite decode_encode_bytes by exact bound_12.
+      rewrite decode_encode_uint_le by exact bound_13.
+      rewrite decode_encode_bytes by exact bound_14.
+      rewrite decode_encode_bytes by exact bound_15.
+      rewrite decode_encode_bytes by exact bound_16.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End AutoReplaceOrder.
+
+  Module StandardOrderNew.
+
+    (** Firms can use this format to send a single Standard Order in the Liquidity Unit field of the Bulk Liquidity message *)
+    Record t := {
+      client_order_id : N;
+      mpid : list byte;
+      product_id : N;
+      time_in_force_tif : list byte;
+      order_instruction : list byte;
+      origin : list byte;
+      mvp : N;
+      price : N;
+      size : N;
+      side : list byte;
+      open_close : list byte;
+      covered_uncovered : list byte;
+      clearing_account : list byte;
+      cmta : N;
+      account : list byte;
+      additional_text : list byte;
+      reserved_2 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (client_order_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (mpid record) = 4 /\
+      (product_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (time_in_force_tif record) = 1 /\
+      Datatypes.length (order_instruction record) = 1 /\
+      Datatypes.length (origin record) = 1 /\
+      (mvp record < 256 ^ N.of_nat 1)%N /\
+      (price record < 256 ^ N.of_nat 4)%N /\
+      (size record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (side record) = 1 /\
+      Datatypes.length (open_close record) = 1 /\
+      Datatypes.length (covered_uncovered record) = 1 /\
+      Datatypes.length (clearing_account record) = 5 /\
+      (cmta record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (account record) = 10 /\
+      Datatypes.length (additional_text record) = 8 /\
+      Datatypes.length (reserved_2 record) = 2.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (client_order_id record) ++
+      encode_bytes 4 (mpid record) ++
+      encode_uint_le 4 (product_id record) ++
+      encode_bytes 1 (time_in_force_tif record) ++
+      encode_bytes 1 (order_instruction record) ++
+      encode_bytes 1 (origin record) ++
+      encode_uint 1 (mvp record) ++
+      encode_uint_le 4 (price record) ++
+      encode_uint_le 4 (size record) ++
+      encode_bytes 1 (side record) ++
+      encode_bytes 1 (open_close record) ++
+      encode_bytes 1 (covered_uncovered record) ++
+      encode_bytes 5 (clearing_account record) ++
+      encode_uint_le 4 (cmta record) ++
+      encode_bytes 10 (account record) ++
+      encode_bytes 8 (additional_text record) ++
+      encode_bytes 2 (reserved_2 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint_le 4 bytes with
+      | None => None
+      | Some (client_order_id_value, bytes) =>
+          match decode_bytes 4 bytes with
+          | None => None
+          | Some (mpid_value, bytes) =>
+              match decode_uint_le 4 bytes with
+              | None => None
+              | Some (product_id_value, bytes) =>
+                  match decode_bytes 1 bytes with
+                  | None => None
+                  | Some (time_in_force_tif_value, bytes) =>
+                      match decode_bytes 1 bytes with
+                      | None => None
+                      | Some (order_instruction_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (origin_value, bytes) =>
+                              match decode_uint 1 bytes with
+                              | None => None
+                              | Some (mvp_value, bytes) =>
+                                  match decode_uint_le 4 bytes with
+                                  | None => None
+                                  | Some (price_value, bytes) =>
+                                      match decode_uint_le 4 bytes with
+                                      | None => None
+                                      | Some (size_value, bytes) =>
+                                          match decode_bytes 1 bytes with
+                                          | None => None
+                                          | Some (side_value, bytes) =>
+                                              match decode_bytes 1 bytes with
+                                              | None => None
+                                              | Some (open_close_value, bytes) =>
+                                                  match decode_bytes 1 bytes with
+                                                  | None => None
+                                                  | Some (covered_uncovered_value, bytes) =>
+                                                      match decode_bytes 5 bytes with
+                                                      | None => None
+                                                      | Some (clearing_account_value, bytes) =>
+                                                          match decode_uint_le 4 bytes with
+                                                          | None => None
+                                                          | Some (cmta_value, bytes) =>
+                                                              match decode_bytes 10 bytes with
+                                                              | None => None
+                                                              | Some (account_value, bytes) =>
+                                                                  match decode_bytes 8 bytes with
+                                                                  | None => None
+                                                                  | Some (additional_text_value, bytes) =>
+                                                                      match decode_bytes 2 bytes with
+                                                                      | None => None
+                                                                      | Some (reserved_2_value, bytes) =>
+                                                                          Some ({| client_order_id := client_order_id_value; mpid := mpid_value; product_id := product_id_value; time_in_force_tif := time_in_force_tif_value; order_instruction := order_instruction_value; origin := origin_value; mvp := mvp_value; price := price_value; size := size_value; side := side_value; open_close := open_close_value; covered_uncovered := covered_uncovered_value; clearing_account := clearing_account_value; cmta := cmta_value; account := account_value; additional_text := additional_text_value; reserved_2 := reserved_2_value |}, bytes)
+                                                                      end
+                                                                  end
+                                                              end
+                                                          end
+                                                      end
+                                                  end
+                                              end
+                                          end
+                                      end
+                                  end
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 56.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 [bound_15 bound_16]]]]]]]]]]]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint_le by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_uint_le by exact bound_2.
+      rewrite decode_encode_bytes by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_uint by exact bound_6.
+      rewrite decode_encode_uint_le by exact bound_7.
+      rewrite decode_encode_uint_le by exact bound_8.
+      rewrite decode_encode_bytes by exact bound_9.
+      rewrite decode_encode_bytes by exact bound_10.
+      rewrite decode_encode_bytes by exact bound_11.
+      rewrite decode_encode_bytes by exact bound_12.
+      rewrite decode_encode_uint_le by exact bound_13.
+      rewrite decode_encode_bytes by exact bound_14.
+      rewrite decode_encode_bytes by exact bound_15.
+      rewrite decode_encode_bytes by exact bound_16.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End StandardOrderNew.
+
+  Module StandardOrderCancelReplace.
+
+    (** Firms can use this format to send a single Standard Order Cancel/Replace in the Liquidity Unit field of the Bulk Liquidity message *)
+    Record t := {
+      client_order_id : N;
+      mpid : list byte;
+      product_id : N;
+      target_client_order_id : N;
+      time_in_force_tif : list byte;
+      order_instruction : list byte;
+      origin : list byte;
+      mvp : N;
+      price : N;
+      size : N;
+      side : list byte;
+      open_close : list byte;
+      covered_uncovered : list byte;
+      clearing_account : list byte;
+      cmta : N;
+      reserved_16 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (client_order_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (mpid record) = 4 /\
+      (product_id record < 256 ^ N.of_nat 4)%N /\
+      (target_client_order_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (time_in_force_tif record) = 1 /\
+      Datatypes.length (order_instruction record) = 1 /\
+      Datatypes.length (origin record) = 1 /\
+      (mvp record < 256 ^ N.of_nat 1)%N /\
+      (price record < 256 ^ N.of_nat 4)%N /\
+      (size record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (side record) = 1 /\
+      Datatypes.length (open_close record) = 1 /\
+      Datatypes.length (covered_uncovered record) = 1 /\
+      Datatypes.length (clearing_account record) = 5 /\
+      (cmta record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (reserved_16 record) = 16.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (client_order_id record) ++
+      encode_bytes 4 (mpid record) ++
+      encode_uint_le 4 (product_id record) ++
+      encode_uint_le 4 (target_client_order_id record) ++
+      encode_bytes 1 (time_in_force_tif record) ++
+      encode_bytes 1 (order_instruction record) ++
+      encode_bytes 1 (origin record) ++
+      encode_uint 1 (mvp record) ++
+      encode_uint_le 4 (price record) ++
+      encode_uint_le 4 (size record) ++
+      encode_bytes 1 (side record) ++
+      encode_bytes 1 (open_close record) ++
+      encode_bytes 1 (covered_uncovered record) ++
+      encode_bytes 5 (clearing_account record) ++
+      encode_uint_le 4 (cmta record) ++
+      encode_bytes 16 (reserved_16 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint_le 4 bytes with
+      | None => None
+      | Some (client_order_id_value, bytes) =>
+          match decode_bytes 4 bytes with
+          | None => None
+          | Some (mpid_value, bytes) =>
+              match decode_uint_le 4 bytes with
+              | None => None
+              | Some (product_id_value, bytes) =>
+                  match decode_uint_le 4 bytes with
+                  | None => None
+                  | Some (target_client_order_id_value, bytes) =>
+                      match decode_bytes 1 bytes with
+                      | None => None
+                      | Some (time_in_force_tif_value, bytes) =>
+                          match decode_bytes 1 bytes with
+                          | None => None
+                          | Some (order_instruction_value, bytes) =>
+                              match decode_bytes 1 bytes with
+                              | None => None
+                              | Some (origin_value, bytes) =>
+                                  match decode_uint 1 bytes with
+                                  | None => None
+                                  | Some (mvp_value, bytes) =>
+                                      match decode_uint_le 4 bytes with
+                                      | None => None
+                                      | Some (price_value, bytes) =>
+                                          match decode_uint_le 4 bytes with
+                                          | None => None
+                                          | Some (size_value, bytes) =>
+                                              match decode_bytes 1 bytes with
+                                              | None => None
+                                              | Some (side_value, bytes) =>
+                                                  match decode_bytes 1 bytes with
+                                                  | None => None
+                                                  | Some (open_close_value, bytes) =>
+                                                      match decode_bytes 1 bytes with
+                                                      | None => None
+                                                      | Some (covered_uncovered_value, bytes) =>
+                                                          match decode_bytes 5 bytes with
+                                                          | None => None
+                                                          | Some (clearing_account_value, bytes) =>
+                                                              match decode_uint_le 4 bytes with
+                                                              | None => None
+                                                              | Some (cmta_value, bytes) =>
+                                                                  match decode_bytes 16 bytes with
+                                                                  | None => None
+                                                                  | Some (reserved_16_value, bytes) =>
+                                                                      Some ({| client_order_id := client_order_id_value; mpid := mpid_value; product_id := product_id_value; target_client_order_id := target_client_order_id_value; time_in_force_tif := time_in_force_tif_value; order_instruction := order_instruction_value; origin := origin_value; mvp := mvp_value; price := price_value; size := size_value; side := side_value; open_close := open_close_value; covered_uncovered := covered_uncovered_value; clearing_account := clearing_account_value; cmta := cmta_value; reserved_16 := reserved_16_value |}, bytes)
+                                                                  end
+                                                              end
+                                                          end
+                                                      end
+                                                  end
+                                              end
+                                          end
+                                      end
+                                  end
+                              end
+                          end
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 56.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length, !encode_uint_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 [bound_7 [bound_8 [bound_9 [bound_10 [bound_11 [bound_12 [bound_13 [bound_14 bound_15]]]]]]]]]]]]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint_le by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_uint_le by exact bound_2.
+      rewrite decode_encode_uint_le by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      rewrite decode_encode_bytes by exact bound_5.
+      rewrite decode_encode_bytes by exact bound_6.
+      rewrite decode_encode_uint by exact bound_7.
+      rewrite decode_encode_uint_le by exact bound_8.
+      rewrite decode_encode_uint_le by exact bound_9.
+      rewrite decode_encode_bytes by exact bound_10.
+      rewrite decode_encode_bytes by exact bound_11.
+      rewrite decode_encode_bytes by exact bound_12.
+      rewrite decode_encode_bytes by exact bound_13.
+      rewrite decode_encode_uint_le by exact bound_14.
+      rewrite decode_encode_bytes by exact bound_15.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End StandardOrderCancelReplace.
+
+  Module StandardOrderCancel.
+
+    (** Firms can use this format to send a single Standard Order Cancel in the Liquidity Unit field of the Bulk Liquidity message *)
+    Record t := {
+      client_order_id : N;
+      mpid : list byte;
+      product_id : N;
+      target_client_order_id : N;
+      reserved_40 : list byte;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (client_order_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (mpid record) = 4 /\
+      (product_id record < 256 ^ N.of_nat 4)%N /\
+      (target_client_order_id record < 256 ^ N.of_nat 4)%N /\
+      Datatypes.length (reserved_40 record) = 40.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (client_order_id record) ++
+      encode_bytes 4 (mpid record) ++
+      encode_uint_le 4 (product_id record) ++
+      encode_uint_le 4 (target_client_order_id record) ++
+      encode_bytes 40 (reserved_40 record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint_le 4 bytes with
+      | None => None
+      | Some (client_order_id_value, bytes) =>
+          match decode_bytes 4 bytes with
+          | None => None
+          | Some (mpid_value, bytes) =>
+              match decode_uint_le 4 bytes with
+              | None => None
+              | Some (product_id_value, bytes) =>
+                  match decode_uint_le 4 bytes with
+                  | None => None
+                  | Some (target_client_order_id_value, bytes) =>
+                      match decode_bytes 40 bytes with
+                      | None => None
+                      | Some (reserved_40_value, bytes) =>
+                          Some ({| client_order_id := client_order_id_value; mpid := mpid_value; product_id := product_id_value; target_client_order_id := target_client_order_id_value; reserved_40 := reserved_40_value |}, bytes)
+                      end
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 56.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 bound_4]]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint_le by exact bound_0.
+      rewrite decode_encode_bytes by exact bound_1.
+      rewrite decode_encode_uint_le by exact bound_2.
+      rewrite decode_encode_uint_le by exact bound_3.
+      rewrite decode_encode_bytes by exact bound_4.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
+
+  End StandardOrderCancel.
+
   Module LiquidityMassCancelRequest.
 
     (** Firms can use this message format to request the cancelation of all orders for an MPID for all series for an underlying *)

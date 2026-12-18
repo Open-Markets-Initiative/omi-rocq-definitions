@@ -34,7 +34,7 @@ Module MoexAstsOrderListIncrementalV12.
 
   Module IncrementalPacketHeader.
 
-    (** MarketDataDummyMessage *)
+    (** Start time of transaction processing in matching and the trading session identifier *)
     Record t := {
       transact_time : N;
       exchange_trading_session_id : N;

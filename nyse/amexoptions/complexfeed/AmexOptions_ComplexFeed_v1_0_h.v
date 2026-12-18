@@ -345,7 +345,7 @@ Module AmexOptionsComplexFeedV10H.
       market_id : N;
       system_id : N;
       exchange_code : list byte;
-      price_scale_code : N;
+      symbol_price_scale_code : N;
       security_type : list byte;
       lot_size : N;
       prev_close_price : N;
@@ -366,7 +366,7 @@ Module AmexOptionsComplexFeedV10H.
       (market_id record < 256 ^ N.of_nat 2)%N /\
       (system_id record < 256 ^ N.of_nat 1)%N /\
       Datatypes.length (exchange_code record) = 1 /\
-      (price_scale_code record < 256 ^ N.of_nat 1)%N /\
+      (symbol_price_scale_code record < 256 ^ N.of_nat 1)%N /\
       Datatypes.length (security_type record) = 1 /\
       (lot_size record < 256 ^ N.of_nat 2)%N /\
       (prev_close_price record < 256 ^ N.of_nat 4)%N /\
@@ -385,7 +385,7 @@ Module AmexOptionsComplexFeedV10H.
       encode_uint_le 2 (market_id record) ++
       encode_uint 1 (system_id record) ++
       encode_bytes 1 (exchange_code record) ++
-      encode_uint 1 (price_scale_code record) ++
+      encode_uint 1 (symbol_price_scale_code record) ++
       encode_bytes 1 (security_type record) ++
       encode_uint_le 2 (lot_size record) ++
       encode_uint_le 4 (prev_close_price record) ++
@@ -418,7 +418,7 @@ Module AmexOptionsComplexFeedV10H.
                           | Some (exchange_code_value, bytes) =>
                               match decode_uint 1 bytes with
                               | None => None
-                              | Some (price_scale_code_value, bytes) =>
+                              | Some (symbol_price_scale_code_value, bytes) =>
                                   match decode_bytes 1 bytes with
                                   | None => None
                                   | Some (security_type_value, bytes) =>
@@ -449,7 +449,7 @@ Module AmexOptionsComplexFeedV10H.
                                                                       match decode_uint 1 bytes with
                                                                       | None => None
                                                                       | Some (eth_eligible_value, bytes) =>
-                                                                          Some ({| symbol_index := symbol_index_value; symbol := symbol_value; reserved_1 := reserved_1_value; market_id := market_id_value; system_id := system_id_value; exchange_code := exchange_code_value; price_scale_code := price_scale_code_value; security_type := security_type_value; lot_size := lot_size_value; prev_close_price := prev_close_price_value; prev_close_volume := prev_close_volume_value; price_resolution := price_resolution_value; round_lot := round_lot_value; mpv := mpv_value; unit_of_trade := unit_of_trade_value; late_close_eligible := late_close_eligible_value; eth_eligible := eth_eligible_value |}, bytes)
+                                                                          Some ({| symbol_index := symbol_index_value; symbol := symbol_value; reserved_1 := reserved_1_value; market_id := market_id_value; system_id := system_id_value; exchange_code := exchange_code_value; symbol_price_scale_code := symbol_price_scale_code_value; security_type := security_type_value; lot_size := lot_size_value; prev_close_price := prev_close_price_value; prev_close_volume := prev_close_volume_value; price_resolution := price_resolution_value; round_lot := round_lot_value; mpv := mpv_value; unit_of_trade := unit_of_trade_value; late_close_eligible := late_close_eligible_value; eth_eligible := eth_eligible_value |}, bytes)
                                                                       end
                                                                   end
                                                               end

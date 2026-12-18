@@ -6,7 +6,7 @@ From Omi Require Import Wire.
 
 Import ListNotations.
 
-(** * Chicago Board Options Exchange Complex Options Futures
+(** * Chicago Board Options Exchange Complex
 
     Generated from the binary model. Every record is a run of fields, and carries the two
     theorems the model's rules call for: an encoding is as wide as its fields say, and
@@ -29,7 +29,7 @@ Import ListNotations.
     License: MIT No Attribution
   *)
 
-Module C1OptionsComplexOptionsFuturesV100.
+Module C1OptionsComplexV2175.
 
   Module PacketHeader.
 
@@ -147,9 +147,76 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   End MessageHeader.
 
+  Module TimeReferenceMessage.
+
+    (** C1 Options Only. The Time Reference message is used to provide a midnight reference point for recipients of the feed. It is sent whenever the system starts up and when the system crosses a midnight boundary. All subsequent Time messages for the same unit will use the last Midnight Reference until another Time Reference message is received for that unit. The Time Reference message includes the Trade Date, so most other sequenced messages will not include that information. Time Reference messages will be included in a spin response. *)
+    Record t := {
+      midnight_reference : N;
+      time : N;
+      time_offset : N;
+      trade_date : N;
+    }.
+
+    (** What its fields must hold for its bytes to read back as it *)
+    Definition bounded (record : t) : Prop :=
+      (midnight_reference record < 256 ^ N.of_nat 4)%N /\
+      (time record < 256 ^ N.of_nat 4)%N /\
+      (time_offset record < 256 ^ N.of_nat 4)%N /\
+      (trade_date record < 256 ^ N.of_nat 4)%N.
+
+    Definition encode (record : t) : list byte :=
+      encode_uint_le 4 (midnight_reference record) ++
+      encode_uint_le 4 (time record) ++
+      encode_uint_le 4 (time_offset record) ++
+      encode_uint_le 4 (trade_date record).
+
+    Definition decode (bytes : list byte) : option (t * list byte) :=
+      match decode_uint_le 4 bytes with
+      | None => None
+      | Some (midnight_reference_value, bytes) =>
+          match decode_uint_le 4 bytes with
+          | None => None
+          | Some (time_value, bytes) =>
+              match decode_uint_le 4 bytes with
+              | None => None
+              | Some (time_offset_value, bytes) =>
+                  match decode_uint_le 4 bytes with
+                  | None => None
+                  | Some (trade_date_value, bytes) =>
+                      Some ({| midnight_reference := midnight_reference_value; time := time_value; time_offset := time_offset_value; trade_date := trade_date_value |}, bytes)
+                  end
+              end
+          end
+      end.
+
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 16.
+    Proof.
+      intros record. unfold encode.
+      rewrite !length_app, !encode_uint_le_length. reflexivity.
+    Qed.
+
+    Theorem decode_encode :
+      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
+    Proof.
+      intros record after bound.
+      destruct bound as [bound_0 [bound_1 [bound_2 bound_3]]].
+      unfold decode, encode.
+      rewrite <- !app_assoc.
+      rewrite decode_encode_uint_le by exact bound_0.
+      rewrite decode_encode_uint_le by exact bound_1.
+      rewrite decode_encode_uint_le by exact bound_2.
+      rewrite decode_encode_uint_le by exact bound_3.
+      destruct record. reflexivity.
+    Qed.
+
+    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
+    Proof. decide equality; solve [apply N.eq_dec]. Defined.
+
+  End TimeReferenceMessage.
+
   Module TimeMessage.
 
-    (** A Time message is immediately generated and sent when there is a PITCH event for a given clock second. If there is no PITCH event for a given clock second, then no Time message is sent for that second. The Time field is the number of seconds relative to midnight Eastern Time. All subsequent time offset fields for the same unit will use the new Time value as the base until another Time message is received for the same unit. The Time message will also include the Epoch Time field, which is the current time represented as the number of whole seconds since the Epoch (midnight January 1, 1970). A given trading day may span multiple calendar days. Market data recipients must prepare for a crossing of the midnight ET boundary. At such time, a new Time Reference message will be sent and the Time field in subsequent Time messages will reset to reflect the number of seconds from the most recent midnight ET time. *)
+    (** A Time message is immediately generated and sent when there is a PITCH event for a given clock second. If there is no PITCH event for a given clock second, then no Time message is sent for that second. All subsequent time offset fields for the same unit will use the new Time value as the base until another Time message is received for the same unit. On C1 only, the Time message will also include the Epoch Time field, which is the current time represented as the number of whole seconds since the Epoch (midnight January 1, 1970). *)
     Record t := {
       time : N;
       epoch_time : N;
@@ -200,7 +267,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module UnitClearMessage.
 
-    (** The Unit Clear message instructs feed recipients to clear all orders for the Cboe complex book in the unit specified in the Sequenced Unit Header. *)
+    (** The Unit Clear message instructs feed recipients to clear all orders for the Cboe complex book in the unit specified in the Sequenced Unit Header. For Equities only, this message will be sent at startup each day. It would also be distributed in certain recovery events such as a data center fail-over. *)
     Record t := {
       time_offset : N;
     }.
@@ -241,7 +308,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module TransactionBeginMessage.
 
-    (** The Transaction Begin message indicates any subsequent messages, up to the accompanying Transaction End message, are all part of the same transaction block. All PITCH messages corresponding to such an event would be included between a Transaction Begin and Transaction End. It is important to note that any PITCH Message Type may be included in a transaction block and there is no guarantee that the messages apply to the same price level or even the same Symbol. Transaction Begin messages do not alter the book and can be ignored if messages are being used solely to build a book. Feed processors can use a transaction block as a trigger to postpone publishing a quote update until the end of the transaction block. *)
+    (** The Transaction Begin message indicates any subsequent messages, up to the accompanying Transaction End message, are all part of the same transaction block. All PITCH messages corresponding to such an event would be included between a Transaction Begin and Transaction End. Any PITCH Message Type may be included in a transaction block and there is no guarantee that the messages apply to the same price level or even the same Symbol. Transaction Begin messages do not alter the book and can be ignored if messages are being used solely to build a book. *)
     Record t := {
       time_offset : N;
     }.
@@ -481,7 +548,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module AddOrderShortMessage.
 
-    (** An Add Order message represents a newly accepted visible order on the Cboe complex book. It includes a day-specific Order Id assigned by Cboe to the complex order. *)
+    (** An Add Order Short message represents a newly accepted visible order on the Cboe complex book whose Price fits in a Binary Signed Short Price and Quantity fits in an unsigned 16-bit integer. *)
     Record t := {
       time_offset : N;
       order_id : N;
@@ -572,7 +639,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module AddOrderExpandedMessage.
 
-    (** An Add Order message represents a newly accepted visible order on the Cboe complex book. It includes a day-specific Order Id assigned by Cboe to the complex order. *)
+    (** An Add Order Expanded message represents a newly accepted visible order on the Cboe complex book and carries additional attribution fields (Participant ID, Customer Indicator, Client ID). *)
     Record t := {
       time_offset : N;
       order_id : N;
@@ -695,7 +762,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module OrderExecutedMessage.
 
-    (** Order Executed messages are sent when a visible complex order on the Cboe complex book is executed in whole or in part. The execution price equals the limit order price found in the original Add Order message or the limit order price in the latest Modify Order message referencing the Order Id. Note even if there are single leg to complex order executions, this feed will only contain the order execution for the complex order. Any single leg execution information is available on the standard PITCH feed. *)
+    (** Order Executed messages are sent when a visible complex order on the Cboe complex book is executed in whole or in part. The execution price equals the limit order price found in the original Add Order message or the limit order price in the latest Modify Order message referencing the Order Id. *)
     Record t := {
       time_offset : N;
       order_id : N;
@@ -920,7 +987,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module ReduceSizeShortMessage.
 
-    (** Reduce Size messages are sent when a complex order on the Cboe complex book is partially reduced. *)
+    (** Reduce Size Short messages are sent when a complex order on the Cboe complex book is partially reduced and the canceled quantity fits in an unsigned 16-bit integer. *)
     Record t := {
       time_offset : N;
       order_id : N;
@@ -1054,7 +1121,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module ModifyOrderShortMessage.
 
-    (** The Modify Order message is sent whenever an open complex order is visibly modified. The Order Id refers to the Order Id of the original Add Order message. Note that Modify Order messages that appear to be "no ops" (i.e. they do not appear to modify any relevant fields) will still lose priority. *)
+    (** The Modify Order Short message is sent whenever an open complex order is visibly modified and both the new price and quantity fit in short fields. *)
     Record t := {
       time_offset : N;
       order_id : N;
@@ -1180,7 +1247,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module TradeLongMessage.
 
-    (** The Trade message provides information about executions of complex order auctions on the Cboe complex book. A Trade message can also be sent when an auction executes against a non-displayed order, such as a contra response. Trade messages are necessary to calculate Cboe execution-based data. Trade messages do not alter the complex book and can be ignored if messages are being used solely to build a complex book. No Add Order message is sent for complex auction orders, and thus, no order modification messages may be sent when complex auctions are executed. Instead, a Trade message is sent whenever a complex auction is executed in whole or in part. A complete view of all Cboe complex executions can be built by combining all Order Executed messages and Trade messages. *)
+    (** The Trade message provides information about executions of complex order auctions on the Cboe complex book. A Trade message can also be sent when an auction executes against a non-displayed order, such as a contra response. Trade messages are necessary to calculate Cboe execution-based data. Trade messages do not alter the complex book and can be ignored if messages are being used solely to build a complex book. No Add Order message is sent for complex auction orders, and thus, no order modification messages may be sent when complex auctions are executed. Instead, a Trade message is sent whenever a complex auction is executed in whole or in part. *)
     Record t := {
       time_offset : N;
       order_id : N;
@@ -1279,7 +1346,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module TradeShortMessage.
 
-    (** The Trade message provides information about executions of complex order auctions on the Cboe complex book. A Trade message can also be sent when an auction executes against a non-displayed order, such as a contra response. Trade messages are necessary to calculate Cboe execution-based data. Trade messages do not alter the complex book and can be ignored if messages are being used solely to build a complex book. No Add Order message is sent for complex auction orders, and thus, no order modification messages may be sent when complex auctions are executed. Instead, a Trade message is sent whenever a complex auction is executed in whole or in part. A complete view of all Cboe complex executions can be built by combining all Order Executed messages and Trade messages. *)
+    (** The Trade Short message is the short-price/short-quantity variant of the Trade message, used when both the execution price and quantity fit in short fields. *)
     Record t := {
       time_offset : N;
       order_id : N;
@@ -1376,105 +1443,6 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   End TradeShortMessage.
 
-  Module TradeFuturesOptionsMessage.
-
-    (** The Trade message provides information about executions of complex order auctions on the Cboe complex book. A Trade message can also be sent when an auction executes against a non-displayed order, such as a contra response. Trade messages are necessary to calculate Cboe execution-based data. Trade messages do not alter the complex book and can be ignored if messages are being used solely to build a complex book. No Add Order message is sent for complex auction orders, and thus, no order modification messages may be sent when complex auctions are executed. Instead, a Trade message is sent whenever a complex auction is executed in whole or in part. A complete view of all Cboe complex executions can be built by combining all Order Executed messages and Trade messages. *)
-    Record t := {
-      time_offset : N;
-      order_id : N;
-      side_indicator : list byte;
-      quantity_long : N;
-      complex_instrument_id_short : list byte;
-      total_price : N;
-      execution_id : N;
-      trade_condition : list byte;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      (time_offset record < 256 ^ N.of_nat 4)%N /\
-      (order_id record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (side_indicator record) = 1 /\
-      (quantity_long record < 256 ^ N.of_nat 4)%N /\
-      Datatypes.length (complex_instrument_id_short record) = 6 /\
-      (total_price record < 256 ^ N.of_nat 8)%N /\
-      (execution_id record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (trade_condition record) = 1.
-
-    Definition encode (record : t) : list byte :=
-      encode_uint_le 4 (time_offset record) ++
-      encode_uint_le 8 (order_id record) ++
-      encode_bytes 1 (side_indicator record) ++
-      encode_uint_le 4 (quantity_long record) ++
-      encode_bytes 6 (complex_instrument_id_short record) ++
-      encode_uint_le 8 (total_price record) ++
-      encode_uint_le 8 (execution_id record) ++
-      encode_bytes 1 (trade_condition record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint_le 4 bytes with
-      | None => None
-      | Some (time_offset_value, bytes) =>
-          match decode_uint_le 8 bytes with
-          | None => None
-          | Some (order_id_value, bytes) =>
-              match decode_bytes 1 bytes with
-              | None => None
-              | Some (side_indicator_value, bytes) =>
-                  match decode_uint_le 4 bytes with
-                  | None => None
-                  | Some (quantity_long_value, bytes) =>
-                      match decode_bytes 6 bytes with
-                      | None => None
-                      | Some (complex_instrument_id_short_value, bytes) =>
-                          match decode_uint_le 8 bytes with
-                          | None => None
-                          | Some (total_price_value, bytes) =>
-                              match decode_uint_le 8 bytes with
-                              | None => None
-                              | Some (execution_id_value, bytes) =>
-                                  match decode_bytes 1 bytes with
-                                  | None => None
-                                  | Some (trade_condition_value, bytes) =>
-                                      Some ({| time_offset := time_offset_value; order_id := order_id_value; side_indicator := side_indicator_value; quantity_long := quantity_long_value; complex_instrument_id_short := complex_instrument_id_short_value; total_price := total_price_value; execution_id := execution_id_value; trade_condition := trade_condition_value |}, bytes)
-                                  end
-                              end
-                          end
-                      end
-                  end
-              end
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 40.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_uint_le_length, !encode_bytes_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 [bound_1 [bound_2 [bound_3 [bound_4 [bound_5 [bound_6 bound_7]]]]]]].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_uint_le by exact bound_0.
-      rewrite decode_encode_uint_le by exact bound_1.
-      rewrite decode_encode_bytes by exact bound_2.
-      rewrite decode_encode_uint_le by exact bound_3.
-      rewrite decode_encode_bytes by exact bound_4.
-      rewrite decode_encode_uint_le by exact bound_5.
-      rewrite decode_encode_uint_le by exact bound_6.
-      rewrite decode_encode_bytes by exact bound_7.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
-
-  End TradeFuturesOptionsMessage.
-
   Module AuctionNotificationMessage.
 
     (** Auction Notification messages are used to disseminate order details of a complex auction. Auctions will be available for a defined period of time known as the exposure period. *)
@@ -1482,7 +1450,7 @@ Module C1OptionsComplexOptionsFuturesV100.
       time_offset : N;
       complex_instrument_id_short : list byte;
       auction_id : N;
-      auction_type : list byte;
+      notification_auction_type : list byte;
       side : list byte;
       signed_price_long : N;
       quantity_long : N;
@@ -1497,7 +1465,7 @@ Module C1OptionsComplexOptionsFuturesV100.
       (time_offset record < 256 ^ N.of_nat 4)%N /\
       Datatypes.length (complex_instrument_id_short record) = 6 /\
       (auction_id record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (auction_type record) = 1 /\
+      Datatypes.length (notification_auction_type record) = 1 /\
       Datatypes.length (side record) = 1 /\
       (signed_price_long record < 256 ^ N.of_nat 8)%N /\
       (quantity_long record < 256 ^ N.of_nat 4)%N /\
@@ -1510,7 +1478,7 @@ Module C1OptionsComplexOptionsFuturesV100.
       encode_uint_le 4 (time_offset record) ++
       encode_bytes 6 (complex_instrument_id_short record) ++
       encode_uint_le 8 (auction_id record) ++
-      encode_bytes 1 (auction_type record) ++
+      encode_bytes 1 (notification_auction_type record) ++
       encode_bytes 1 (side record) ++
       encode_uint_le 8 (signed_price_long record) ++
       encode_uint_le 4 (quantity_long record) ++
@@ -1531,7 +1499,7 @@ Module C1OptionsComplexOptionsFuturesV100.
               | Some (auction_id_value, bytes) =>
                   match decode_bytes 1 bytes with
                   | None => None
-                  | Some (auction_type_value, bytes) =>
+                  | Some (notification_auction_type_value, bytes) =>
                       match decode_bytes 1 bytes with
                       | None => None
                       | Some (side_value, bytes) =>
@@ -1553,7 +1521,7 @@ Module C1OptionsComplexOptionsFuturesV100.
                                               match decode_bytes 4 bytes with
                                               | None => None
                                               | Some (client_id_value, bytes) =>
-                                                  Some ({| time_offset := time_offset_value; complex_instrument_id_short := complex_instrument_id_short_value; auction_id := auction_id_value; auction_type := auction_type_value; side := side_value; signed_price_long := signed_price_long_value; quantity_long := quantity_long_value; customer_indicator := customer_indicator_value; participant_id := participant_id_value; auction_end_offset := auction_end_offset_value; client_id := client_id_value |}, bytes)
+                                                  Some ({| time_offset := time_offset_value; complex_instrument_id_short := complex_instrument_id_short_value; auction_id := auction_id_value; notification_auction_type := notification_auction_type_value; side := side_value; signed_price_long := signed_price_long_value; quantity_long := quantity_long_value; customer_indicator := customer_indicator_value; participant_id := participant_id_value; auction_end_offset := auction_end_offset_value; client_id := client_id_value |}, bytes)
                                               end
                                           end
                                       end
@@ -1600,7 +1568,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module AuctionCancelMessage.
 
-    (** Auction Cancel messages are used to disseminate the cancellation of an earlier Auction Notification message as a result of a user cancellation of the original complex auction, a user modification request to change the complex auction price or increase the original complex auction quantity, a fading of the NBBO or to cancel any remaining complex auction quantity from the original Auction Notification following the complex auction termination. A user request to modify the complex auction price or to increase the original complex auction quantity will result in a cancellation of the complex auction followed by a new Auction Notification message. Auction Cancel messages will not be issued for complex auction quantity decrements. *)
+    (** Auction Cancel messages are used to disseminate the cancelation of an earlier Auction Notification message as a result of a user cancelation of the original complex auction, a user modification request to change the complex auction price or increase the original complex auction quantity, a fading of the NBBO or to cancel any remaining complex auction quantity from the original Auction Notification following the complex auction termination. A user request to modify the complex auction price or to increase the original complex auction quantity will result in a cancelation of the complex auction followed by a new Auction Notification message. Auction Cancel messages will not be issued for complex auction quantity decrements. *)
     Record t := {
       time_offset : N;
       auction_id : N;
@@ -1726,7 +1694,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module TradingStatusMessage.
 
-    (** The Trading Status message is used to indicate the current trading status of a complex instrument. A Trading Status message will be sent whenever a complex instrument trading status changes. A Trading Status message will be sent for all complex instruments as they transition through various trading states. Starting at 7:30 a.m. ET, Cboe will send a Trading Status of Q once orders can be accepted for queuing in preparation for the RTH open. At or after 9:30 a.m. ET, Cboe will send a Trading Status of T as series are open for trading. Cboe will send a Trading Status of L as SPX or VIX series transition from RTH trading to Curb trading. A Trading Status message will also be sent: for a Regulatory Halt Q=Quotingperiod in any series where the underlying has experienced a Regulatory Halt as well as the T=Trading resumption for the same series. for instruments that are in a Q=Quoting period for auctions. The Trading Status field will be used to represent the status of the RTH (9:30 a.m. ET - 4:15 p.m. ET) and Curb sessions. The GTH Trading Status field will be used to represent the status of series that trade during the GTH session. The GTH session runs from 8:15 p.m. to 9:25 a.m. ET for SPX and VIX series. *)
+    (** The Trading Status message is used to indicate the current trading status of a complex instrument. A Trading Status message will be sent whenever a complex instrument trading status changes. The Trading Status field will be used to represent the status of the RTH and Curb sessions. RTH and Curb times vary by product and trading day. The GTH Trading Status field will be used to represent the status of series that trade during the GTH session (C1 Only). *)
     Record t := {
       time_offset : N;
       complex_symbol_id : list byte;
@@ -1817,7 +1785,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module OptionsAuctionUpdateMessage.
 
-    (** Options Auction Update messages are used to disseminate price and size information during the Opening and Re-Opening (halt) process for complex instruments. The Options Auction Update messages are sent every 5 seconds during an opening period. Refer to the Cboe Options Complex Book Process specification for more information. *)
+    (** Options Auction Update messages are used to disseminate price and size information during the Opening and Re-Opening (halt) process for complex instruments. The Options Auction Update messages are sent every 5 seconds during an opening period. *)
     Record t := {
       time_offset : N;
       complex_instrument_id_long : list byte;
@@ -1940,7 +1908,7 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   Module AuctionSummaryMessage.
 
-    (** Auction Summary messages are used to disseminate the results of an auction of a complex instrument. An Opening or Re-Opening Auction Summary message for each complex instrument is sent at the conclusion of its Opening or Re-Opening auction and represents Cboe opening price. Refer to the Cboe Options Complex Book Process specification for more information. The Auction Summary message has the following format: *)
+    (** Auction Summary messages are used to disseminate the results of an auction of a complex instrument. An Opening or Re-Opening Auction Summary message for each complex instrument is sent at the conclusion of its Opening or Re-Opening auction and represents Cboe opening price. *)
     Record t := {
       time_offset : N;
       complex_instrument_id_long : list byte;
@@ -2054,4 +2022,4 @@ Module C1OptionsComplexOptionsFuturesV100.
 
   End EndOfSessionMessage.
 
-End C1OptionsComplexOptionsFuturesV100.
+End C1OptionsComplexV2175.

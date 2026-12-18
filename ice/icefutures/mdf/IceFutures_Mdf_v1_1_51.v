@@ -1042,7 +1042,7 @@ Module IceFuturesMdfV1151.
 
   Module ClosePriceMessage.
 
-    (** Close Price Message *)
+    (** Currently IFLX, IFLL and IFLO support a close price published thru the iMpact Price feed and WebICE when the market closes. For IFLL and IFLO, the close price is an anchor price per market at the time market closes. For IFLX, it is merely a copy of the markets’ settlement price. Beginning 22 February 2016 ICE will no longer publish a close price on the front end systems for IFLX. All exchange web reports will display close price as Last traded price per market, as we do for IFUS Ags. IFLL and IFLO will continue to publish close price as it does today. *)
     Record t := {
       market_id : N;
       close_price : N;
@@ -1283,18 +1283,18 @@ Module IceFuturesMdfV1151.
 
   Module EndOfDayMarketSummaryMessage.
 
-    (** The message is streamed to client when market is closed and settlement price is available for the current trading day. *)
+    (** The message is streamed to client when market is closed, and settlement price is available for the current trading day. This message is supported for both options and non-options markets. *)
     Record t := {
       market_id : N;
-      volume : N;
+      end_of_day_volume : N;
       block_volume : N;
       efs_volume : N;
       efp_volume : N;
       opening_price : N;
       high : N;
       low : N;
-      vwap : N;
-      settlement_price_with_deal_price_precision : N;
+      end_of_day_vwap : N;
+      end_of_day_settlement_price_with_deal_price_precision : N;
       open_interest : N;
       message_date_time : N;
       settlement_price : N;
@@ -1303,30 +1303,30 @@ Module IceFuturesMdfV1151.
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       (market_id record < 256 ^ N.of_nat 4)%N /\
-      (volume record < 256 ^ N.of_nat 4)%N /\
+      (end_of_day_volume record < 256 ^ N.of_nat 4)%N /\
       (block_volume record < 256 ^ N.of_nat 4)%N /\
       (efs_volume record < 256 ^ N.of_nat 4)%N /\
       (efp_volume record < 256 ^ N.of_nat 4)%N /\
       (opening_price record < 256 ^ N.of_nat 8)%N /\
       (high record < 256 ^ N.of_nat 8)%N /\
       (low record < 256 ^ N.of_nat 8)%N /\
-      (vwap record < 256 ^ N.of_nat 8)%N /\
-      (settlement_price_with_deal_price_precision record < 256 ^ N.of_nat 8)%N /\
+      (end_of_day_vwap record < 256 ^ N.of_nat 8)%N /\
+      (end_of_day_settlement_price_with_deal_price_precision record < 256 ^ N.of_nat 8)%N /\
       (open_interest record < 256 ^ N.of_nat 4)%N /\
       (message_date_time record < 256 ^ N.of_nat 8)%N /\
       (settlement_price record < 256 ^ N.of_nat 8)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint 4 (market_id record) ++
-      encode_uint 4 (volume record) ++
+      encode_uint 4 (end_of_day_volume record) ++
       encode_uint 4 (block_volume record) ++
       encode_uint 4 (efs_volume record) ++
       encode_uint 4 (efp_volume record) ++
       encode_uint 8 (opening_price record) ++
       encode_uint 8 (high record) ++
       encode_uint 8 (low record) ++
-      encode_uint 8 (vwap record) ++
-      encode_uint 8 (settlement_price_with_deal_price_precision record) ++
+      encode_uint 8 (end_of_day_vwap record) ++
+      encode_uint 8 (end_of_day_settlement_price_with_deal_price_precision record) ++
       encode_uint 4 (open_interest record) ++
       encode_uint 8 (message_date_time record) ++
       encode_uint 8 (settlement_price record).
@@ -1337,7 +1337,7 @@ Module IceFuturesMdfV1151.
       | Some (market_id_value, bytes) =>
           match decode_uint 4 bytes with
           | None => None
-          | Some (volume_value, bytes) =>
+          | Some (end_of_day_volume_value, bytes) =>
               match decode_uint 4 bytes with
               | None => None
               | Some (block_volume_value, bytes) =>
@@ -1358,10 +1358,10 @@ Module IceFuturesMdfV1151.
                                   | Some (low_value, bytes) =>
                                       match decode_uint 8 bytes with
                                       | None => None
-                                      | Some (vwap_value, bytes) =>
+                                      | Some (end_of_day_vwap_value, bytes) =>
                                           match decode_uint 8 bytes with
                                           | None => None
-                                          | Some (settlement_price_with_deal_price_precision_value, bytes) =>
+                                          | Some (end_of_day_settlement_price_with_deal_price_precision_value, bytes) =>
                                               match decode_uint 4 bytes with
                                               | None => None
                                               | Some (open_interest_value, bytes) =>
@@ -1371,7 +1371,7 @@ Module IceFuturesMdfV1151.
                                                       match decode_uint 8 bytes with
                                                       | None => None
                                                       | Some (settlement_price_value, bytes) =>
-                                                          Some ({| market_id := market_id_value; volume := volume_value; block_volume := block_volume_value; efs_volume := efs_volume_value; efp_volume := efp_volume_value; opening_price := opening_price_value; high := high_value; low := low_value; vwap := vwap_value; settlement_price_with_deal_price_precision := settlement_price_with_deal_price_precision_value; open_interest := open_interest_value; message_date_time := message_date_time_value; settlement_price := settlement_price_value |}, bytes)
+                                                          Some ({| market_id := market_id_value; end_of_day_volume := end_of_day_volume_value; block_volume := block_volume_value; efs_volume := efs_volume_value; efp_volume := efp_volume_value; opening_price := opening_price_value; high := high_value; low := low_value; end_of_day_vwap := end_of_day_vwap_value; end_of_day_settlement_price_with_deal_price_precision := end_of_day_settlement_price_with_deal_price_precision_value; open_interest := open_interest_value; message_date_time := message_date_time_value; settlement_price := settlement_price_value |}, bytes)
                                                       end
                                                   end
                                               end
@@ -1422,7 +1422,7 @@ Module IceFuturesMdfV1151.
 
   Module MarketEventMessage.
 
-    (** End of Day Market Summary Message *)
+    (** Market Event Message *)
     Record t := {
       market_id : N;
       event_type : list byte;
@@ -2935,7 +2935,7 @@ Module IceFuturesMdfV1151.
 
   Module FixingTransitionMessage.
 
-    (** This message supports ICE Benchmark Administration’s (IBA) electronic Gold Auction and it is disseminated when there is a transition of the fixing market. *)
+    (** This message supports ICE Benchmark Administration’s (IBA) electronic Gold and Silver Auction and it is disseminated when there is a transition of the fixing market. *)
     Record t := {
       market_id : N;
       fixing_status : list byte;
@@ -3018,7 +3018,7 @@ Module IceFuturesMdfV1151.
 
   Module FixingLockdownMessage.
 
-    (** This message supports ICE Benchmark Administration’s (IBA) electronic Gold Auction and it is disseminated when there is a transition of the fixing market. *)
+    (** This message supports ICE Benchmark Administration’s (IBA) electronic Gold and Silver Auction and it is disseminated at the end of each auction round, and again once the auction end, and the final price is published. *)
     Record t := {
       market_id : N;
       auction_date : list byte;

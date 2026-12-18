@@ -1189,7 +1189,7 @@ Module IceFuturesMdfV1134.
 
   Module ClosePriceMessage.
 
-    (** Close Price Message *)
+    (** Currently IFLX, IFLL and IFLO supports a close price published thru the iMpact Price feed and WebICE when the market closes. For IFLL and IFLO, the close price is an anchor price per market at the time market closes. For IFLX, it is merely a copy of the markets’ settlement price. Beginning 22 February 2016 ICE will no longer publish a close price on the front end systems for IFLX. All exchange web reports will display close price as Last traded price per market, as we do for IFUS Ags. IFLL and IFLO will continue to publish close price as it does today. *)
     Record t := {
       market_id : N;
       close_price : N;
@@ -1422,18 +1422,18 @@ Module IceFuturesMdfV1134.
 
   Module EndOfDayMarketSummaryMessage.
 
-    (** The message is streamed to client when market is closed and settlement price is available for the current trading day. *)
+    (** The message is streamed to client when market is closed and settlement price is available for the current trading day. This message is supported for both options and non-options markets. *)
     Record t := {
       market_id : N;
-      volume : N;
+      end_of_day_volume : N;
       block_volume : N;
       efs_volume : N;
       efp_volume : N;
       opening_price : N;
       high : N;
       low : N;
-      vwap : N;
-      settlement_price_with_deal_price_precision : N;
+      end_of_day_vwap : N;
+      end_of_day_settlement_price_with_deal_price_precision : N;
       open_interest : N;
       message_date_time : N;
       settlement_price : N;
@@ -1442,30 +1442,30 @@ Module IceFuturesMdfV1134.
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       (market_id record < 256 ^ N.of_nat 4)%N /\
-      (volume record < 256 ^ N.of_nat 4)%N /\
+      (end_of_day_volume record < 256 ^ N.of_nat 4)%N /\
       (block_volume record < 256 ^ N.of_nat 4)%N /\
       (efs_volume record < 256 ^ N.of_nat 4)%N /\
       (efp_volume record < 256 ^ N.of_nat 4)%N /\
       (opening_price record < 256 ^ N.of_nat 8)%N /\
       (high record < 256 ^ N.of_nat 8)%N /\
       (low record < 256 ^ N.of_nat 8)%N /\
-      (vwap record < 256 ^ N.of_nat 8)%N /\
-      (settlement_price_with_deal_price_precision record < 256 ^ N.of_nat 8)%N /\
+      (end_of_day_vwap record < 256 ^ N.of_nat 8)%N /\
+      (end_of_day_settlement_price_with_deal_price_precision record < 256 ^ N.of_nat 8)%N /\
       (open_interest record < 256 ^ N.of_nat 4)%N /\
       (message_date_time record < 256 ^ N.of_nat 8)%N /\
       (settlement_price record < 256 ^ N.of_nat 8)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint 4 (market_id record) ++
-      encode_uint 4 (volume record) ++
+      encode_uint 4 (end_of_day_volume record) ++
       encode_uint 4 (block_volume record) ++
       encode_uint 4 (efs_volume record) ++
       encode_uint 4 (efp_volume record) ++
       encode_uint 8 (opening_price record) ++
       encode_uint 8 (high record) ++
       encode_uint 8 (low record) ++
-      encode_uint 8 (vwap record) ++
-      encode_uint 8 (settlement_price_with_deal_price_precision record) ++
+      encode_uint 8 (end_of_day_vwap record) ++
+      encode_uint 8 (end_of_day_settlement_price_with_deal_price_precision record) ++
       encode_uint 4 (open_interest record) ++
       encode_uint 8 (message_date_time record) ++
       encode_uint 8 (settlement_price record).
@@ -1476,7 +1476,7 @@ Module IceFuturesMdfV1134.
       | Some (market_id_value, bytes) =>
           match decode_uint 4 bytes with
           | None => None
-          | Some (volume_value, bytes) =>
+          | Some (end_of_day_volume_value, bytes) =>
               match decode_uint 4 bytes with
               | None => None
               | Some (block_volume_value, bytes) =>
@@ -1497,10 +1497,10 @@ Module IceFuturesMdfV1134.
                                   | Some (low_value, bytes) =>
                                       match decode_uint 8 bytes with
                                       | None => None
-                                      | Some (vwap_value, bytes) =>
+                                      | Some (end_of_day_vwap_value, bytes) =>
                                           match decode_uint 8 bytes with
                                           | None => None
-                                          | Some (settlement_price_with_deal_price_precision_value, bytes) =>
+                                          | Some (end_of_day_settlement_price_with_deal_price_precision_value, bytes) =>
                                               match decode_uint 4 bytes with
                                               | None => None
                                               | Some (open_interest_value, bytes) =>
@@ -1510,7 +1510,7 @@ Module IceFuturesMdfV1134.
                                                       match decode_uint 8 bytes with
                                                       | None => None
                                                       | Some (settlement_price_value, bytes) =>
-                                                          Some ({| market_id := market_id_value; volume := volume_value; block_volume := block_volume_value; efs_volume := efs_volume_value; efp_volume := efp_volume_value; opening_price := opening_price_value; high := high_value; low := low_value; vwap := vwap_value; settlement_price_with_deal_price_precision := settlement_price_with_deal_price_precision_value; open_interest := open_interest_value; message_date_time := message_date_time_value; settlement_price := settlement_price_value |}, bytes)
+                                                          Some ({| market_id := market_id_value; end_of_day_volume := end_of_day_volume_value; block_volume := block_volume_value; efs_volume := efs_volume_value; efp_volume := efp_volume_value; opening_price := opening_price_value; high := high_value; low := low_value; end_of_day_vwap := end_of_day_vwap_value; end_of_day_settlement_price_with_deal_price_precision := end_of_day_settlement_price_with_deal_price_precision_value; open_interest := open_interest_value; message_date_time := message_date_time_value; settlement_price := settlement_price_value |}, bytes)
                                                       end
                                                   end
                                               end
@@ -1561,7 +1561,7 @@ Module IceFuturesMdfV1134.
 
   Module MarketEventMessage.
 
-    (** End of Day Market Summary Message *)
+    (** Market Event Message *)
     Record t := {
       market_id : N;
       event_type : list byte;
@@ -2644,7 +2644,7 @@ Module IceFuturesMdfV1134.
 
   Module FixingTransitionMessage.
 
-    (** This message supports ICE Benchmark Administration’s (IBA) electronic Gold Auction and it is disseminated when there is a transition of the fixing market. *)
+    (** This message supports ICE Benchmark Administration’s (IBA) electronic Gold and Silver Auction and it is disseminated when there is a transition of the fixing market. *)
     Record t := {
       market_id : N;
       status : list byte;
@@ -2719,7 +2719,7 @@ Module IceFuturesMdfV1134.
 
   Module FixingLockdownMessage.
 
-    (** This message supports ICE Benchmark Administration’s (IBA) electronic Gold Auction and it is disseminated when there is a transition of the fixing market. *)
+    (** This message supports ICE Benchmark Administration’s (IBA) electronic Gold and Silver Auction and it is disseminated at the end of each auction round, and again once the auction end, and the final price is published. *)
     Record t := {
       market_id : N;
       auction_date : list byte;
@@ -3950,88 +3950,88 @@ Module IceFuturesMdfV1134.
 
   Module OldStyleOptionsTradeAndMarketStatsMessage.
 
-    (** Option settlement prices could be official or unofficial. For a given market, the exchange usually sends out unofficial price before the official one. *)
+    (** Old style options markets are not pre-defined and do not have their own market IDs. Deals and market statistics for old style options will be sent out via this message type. These messages can be ignored if clients are not interested in old style options. Currently it is only used for OTC options (except Henry Hub). *)
     Record t := {
-      underlying_market_id : N;
-      trade_id : N;
-      price : N;
+      old_style_underlying_market_id : N;
+      old_style_trade_id : N;
+      old_style_price : N;
       quantity : N;
-      off_market_trade_indicator : list byte;
+      old_style_off_market_trade_type : list byte;
       transact_date_time : N;
-      option_type : list byte;
-      strike_price : N;
+      old_style_option_type : list byte;
+      old_style_strike_price : N;
       event_code : list byte;
       total_volume : N;
-      block_volume : N;
-      efs_volume : N;
-      efp_volume : N;
-      high : N;
-      low : N;
-      vwap : N;
+      old_style_block_volume : N;
+      old_style_efs_volume : N;
+      old_style_efp_volume : N;
+      old_style_high : N;
+      old_style_low : N;
+      old_style_vwap : N;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
-      (underlying_market_id record < 256 ^ N.of_nat 4)%N /\
-      (trade_id record < 256 ^ N.of_nat 8)%N /\
-      (price record < 256 ^ N.of_nat 8)%N /\
+      (old_style_underlying_market_id record < 256 ^ N.of_nat 4)%N /\
+      (old_style_trade_id record < 256 ^ N.of_nat 8)%N /\
+      (old_style_price record < 256 ^ N.of_nat 8)%N /\
       (quantity record < 256 ^ N.of_nat 4)%N /\
-      Datatypes.length (off_market_trade_indicator record) = 1 /\
+      Datatypes.length (old_style_off_market_trade_type record) = 1 /\
       (transact_date_time record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (option_type record) = 1 /\
-      (strike_price record < 256 ^ N.of_nat 8)%N /\
+      Datatypes.length (old_style_option_type record) = 1 /\
+      (old_style_strike_price record < 256 ^ N.of_nat 8)%N /\
       Datatypes.length (event_code record) = 1 /\
       (total_volume record < 256 ^ N.of_nat 4)%N /\
-      (block_volume record < 256 ^ N.of_nat 4)%N /\
-      (efs_volume record < 256 ^ N.of_nat 4)%N /\
-      (efp_volume record < 256 ^ N.of_nat 4)%N /\
-      (high record < 256 ^ N.of_nat 8)%N /\
-      (low record < 256 ^ N.of_nat 8)%N /\
-      (vwap record < 256 ^ N.of_nat 8)%N.
+      (old_style_block_volume record < 256 ^ N.of_nat 4)%N /\
+      (old_style_efs_volume record < 256 ^ N.of_nat 4)%N /\
+      (old_style_efp_volume record < 256 ^ N.of_nat 4)%N /\
+      (old_style_high record < 256 ^ N.of_nat 8)%N /\
+      (old_style_low record < 256 ^ N.of_nat 8)%N /\
+      (old_style_vwap record < 256 ^ N.of_nat 8)%N.
 
     Definition encode (record : t) : list byte :=
-      encode_uint 4 (underlying_market_id record) ++
-      encode_uint 8 (trade_id record) ++
-      encode_uint 8 (price record) ++
+      encode_uint 4 (old_style_underlying_market_id record) ++
+      encode_uint 8 (old_style_trade_id record) ++
+      encode_uint 8 (old_style_price record) ++
       encode_uint 4 (quantity record) ++
-      encode_bytes 1 (off_market_trade_indicator record) ++
+      encode_bytes 1 (old_style_off_market_trade_type record) ++
       encode_uint 8 (transact_date_time record) ++
-      encode_bytes 1 (option_type record) ++
-      encode_uint 8 (strike_price record) ++
+      encode_bytes 1 (old_style_option_type record) ++
+      encode_uint 8 (old_style_strike_price record) ++
       encode_bytes 1 (event_code record) ++
       encode_uint 4 (total_volume record) ++
-      encode_uint 4 (block_volume record) ++
-      encode_uint 4 (efs_volume record) ++
-      encode_uint 4 (efp_volume record) ++
-      encode_uint 8 (high record) ++
-      encode_uint 8 (low record) ++
-      encode_uint 8 (vwap record).
+      encode_uint 4 (old_style_block_volume record) ++
+      encode_uint 4 (old_style_efs_volume record) ++
+      encode_uint 4 (old_style_efp_volume record) ++
+      encode_uint 8 (old_style_high record) ++
+      encode_uint 8 (old_style_low record) ++
+      encode_uint 8 (old_style_vwap record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_uint 4 bytes with
       | None => None
-      | Some (underlying_market_id_value, bytes) =>
+      | Some (old_style_underlying_market_id_value, bytes) =>
           match decode_uint 8 bytes with
           | None => None
-          | Some (trade_id_value, bytes) =>
+          | Some (old_style_trade_id_value, bytes) =>
               match decode_uint 8 bytes with
               | None => None
-              | Some (price_value, bytes) =>
+              | Some (old_style_price_value, bytes) =>
                   match decode_uint 4 bytes with
                   | None => None
                   | Some (quantity_value, bytes) =>
                       match decode_bytes 1 bytes with
                       | None => None
-                      | Some (off_market_trade_indicator_value, bytes) =>
+                      | Some (old_style_off_market_trade_type_value, bytes) =>
                           match decode_uint 8 bytes with
                           | None => None
                           | Some (transact_date_time_value, bytes) =>
                               match decode_bytes 1 bytes with
                               | None => None
-                              | Some (option_type_value, bytes) =>
+                              | Some (old_style_option_type_value, bytes) =>
                                   match decode_uint 8 bytes with
                                   | None => None
-                                  | Some (strike_price_value, bytes) =>
+                                  | Some (old_style_strike_price_value, bytes) =>
                                       match decode_bytes 1 bytes with
                                       | None => None
                                       | Some (event_code_value, bytes) =>
@@ -4040,23 +4040,23 @@ Module IceFuturesMdfV1134.
                                           | Some (total_volume_value, bytes) =>
                                               match decode_uint 4 bytes with
                                               | None => None
-                                              | Some (block_volume_value, bytes) =>
+                                              | Some (old_style_block_volume_value, bytes) =>
                                                   match decode_uint 4 bytes with
                                                   | None => None
-                                                  | Some (efs_volume_value, bytes) =>
+                                                  | Some (old_style_efs_volume_value, bytes) =>
                                                       match decode_uint 4 bytes with
                                                       | None => None
-                                                      | Some (efp_volume_value, bytes) =>
+                                                      | Some (old_style_efp_volume_value, bytes) =>
                                                           match decode_uint 8 bytes with
                                                           | None => None
-                                                          | Some (high_value, bytes) =>
+                                                          | Some (old_style_high_value, bytes) =>
                                                               match decode_uint 8 bytes with
                                                               | None => None
-                                                              | Some (low_value, bytes) =>
+                                                              | Some (old_style_low_value, bytes) =>
                                                                   match decode_uint 8 bytes with
                                                                   | None => None
-                                                                  | Some (vwap_value, bytes) =>
-                                                                      Some ({| underlying_market_id := underlying_market_id_value; trade_id := trade_id_value; price := price_value; quantity := quantity_value; off_market_trade_indicator := off_market_trade_indicator_value; transact_date_time := transact_date_time_value; option_type := option_type_value; strike_price := strike_price_value; event_code := event_code_value; total_volume := total_volume_value; block_volume := block_volume_value; efs_volume := efs_volume_value; efp_volume := efp_volume_value; high := high_value; low := low_value; vwap := vwap_value |}, bytes)
+                                                                  | Some (old_style_vwap_value, bytes) =>
+                                                                      Some ({| old_style_underlying_market_id := old_style_underlying_market_id_value; old_style_trade_id := old_style_trade_id_value; old_style_price := old_style_price_value; quantity := quantity_value; old_style_off_market_trade_type := old_style_off_market_trade_type_value; transact_date_time := transact_date_time_value; old_style_option_type := old_style_option_type_value; old_style_strike_price := old_style_strike_price_value; event_code := event_code_value; total_volume := total_volume_value; old_style_block_volume := old_style_block_volume_value; old_style_efs_volume := old_style_efs_volume_value; old_style_efp_volume := old_style_efp_volume_value; old_style_high := old_style_high_value; old_style_low := old_style_low_value; old_style_vwap := old_style_vwap_value |}, bytes)
                                                                   end
                                                               end
                                                           end

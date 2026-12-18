@@ -308,19 +308,19 @@ Module BlueEquitiesMemoV114Server.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
-      (message_count record < 256 ^ N.of_nat 8)%N.
+      (message_count record < 256 ^ N.of_nat 4)%N.
 
     Definition encode (record : t) : list byte :=
-      encode_uint 8 (message_count record).
+      encode_uint 4 (message_count record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_uint 8 bytes with
+      match decode_uint 4 bytes with
       | None => None
       | Some (message_count_value, bytes) =>
           Some ({| message_count := message_count_value |}, bytes)
       end.
 
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 8.
+    Theorem encode_length : forall record, Datatypes.length (encode record) = 4.
     Proof.
       intros record. unfold encode.
       rewrite !encode_uint_length. reflexivity.

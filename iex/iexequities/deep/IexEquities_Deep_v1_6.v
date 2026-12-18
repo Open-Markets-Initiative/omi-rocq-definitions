@@ -936,7 +936,7 @@ Module IexEquitiesDeepV16.
       indicative_clearing_price : N;
       imbalance_shares : N;
       imbalance_side : list byte;
-      extension_number : list byte;
+      extension_number : N;
       scheduled_auction_time : N;
       auction_book_clearing_price : N;
       collar_reference_price : N;
@@ -954,7 +954,7 @@ Module IexEquitiesDeepV16.
       (indicative_clearing_price record < 256 ^ N.of_nat 8)%N /\
       (imbalance_shares record < 256 ^ N.of_nat 4)%N /\
       Datatypes.length (imbalance_side record) = 1 /\
-      Datatypes.length (extension_number record) = 1 /\
+      (extension_number record < 256 ^ N.of_nat 1)%N /\
       (scheduled_auction_time record < 256 ^ N.of_nat 4)%N /\
       (auction_book_clearing_price record < 256 ^ N.of_nat 8)%N /\
       (collar_reference_price record < 256 ^ N.of_nat 8)%N /\
@@ -970,7 +970,7 @@ Module IexEquitiesDeepV16.
       encode_uint_le 8 (indicative_clearing_price record) ++
       encode_uint_le 4 (imbalance_shares record) ++
       encode_bytes 1 (imbalance_side record) ++
-      encode_bytes 1 (extension_number record) ++
+      encode_uint 1 (extension_number record) ++
       encode_uint_le 4 (scheduled_auction_time record) ++
       encode_uint_le 8 (auction_book_clearing_price record) ++
       encode_uint_le 8 (collar_reference_price record) ++
@@ -1002,7 +1002,7 @@ Module IexEquitiesDeepV16.
                                   match decode_bytes 1 bytes with
                                   | None => None
                                   | Some (imbalance_side_value, bytes) =>
-                                      match decode_bytes 1 bytes with
+                                      match decode_uint 1 bytes with
                                       | None => None
                                       | Some (extension_number_value, bytes) =>
                                           match decode_uint_le 4 bytes with
@@ -1039,7 +1039,7 @@ Module IexEquitiesDeepV16.
     Theorem encode_length : forall record, Datatypes.length (encode record) = 79.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length, !encode_uint_le_length. reflexivity.
+      rewrite !length_app, !encode_bytes_length, !encode_uint_le_length, !encode_uint_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
@@ -1057,7 +1057,7 @@ Module IexEquitiesDeepV16.
       rewrite decode_encode_uint_le by exact bound_5.
       rewrite decode_encode_uint_le by exact bound_6.
       rewrite decode_encode_bytes by exact bound_7.
-      rewrite decode_encode_bytes by exact bound_8.
+      rewrite decode_encode_uint by exact bound_8.
       rewrite decode_encode_uint_le by exact bound_9.
       rewrite decode_encode_uint_le by exact bound_10.
       rewrite decode_encode_uint_le by exact bound_11.

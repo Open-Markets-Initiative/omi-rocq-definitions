@@ -1337,9 +1337,9 @@ Module C1OptionsMulticastDepthOfBookV24129.
 
   End WidthUpdate.
 
-  Module AuctionUpdateMessage.
+  Module OptionsAuctionUpdateMessage.
 
-    (** On the BYX Exchange, Auction Update messages will be sent out at a randomized time between the start of an auction period and the end of the auction period minus 1 millisecond to inform participants that a Periodic Auction is taking place *)
+    (** Options Auction Update messages are used to disseminate price and size information and Composite Market bid and offer prices during Opening and Re-Opening (halt) auctions on the Cboe Options Exchange. Options Auction Update messages are sent every five seconds during an opening period provided that one of the field values has changed. When no values have changed, a message is sent once every 60 seconds. Refer to the Cboe Options Opening Process specification for more information. *)
     Record t := {
       time_offset : N;
       symbol_extended : list byte;
@@ -1458,7 +1458,7 @@ Module C1OptionsMulticastDepthOfBookV24129.
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
-  End AuctionUpdateMessage.
+  End OptionsAuctionUpdateMessage.
 
   Module AuctionSummaryMessage.
 
@@ -1466,7 +1466,7 @@ Module C1OptionsMulticastDepthOfBookV24129.
     Record t := {
       time_offset : N;
       symbol_extended : list byte;
-      auction_opening_type : list byte;
+      auction_type : list byte;
       price : N;
       shares_contracts : N;
     }.
@@ -1475,14 +1475,14 @@ Module C1OptionsMulticastDepthOfBookV24129.
     Definition bounded (record : t) : Prop :=
       (time_offset record < 256 ^ N.of_nat 4)%N /\
       Datatypes.length (symbol_extended record) = 8 /\
-      Datatypes.length (auction_opening_type record) = 1 /\
+      Datatypes.length (auction_type record) = 1 /\
       (price record < 256 ^ N.of_nat 8)%N /\
       (shares_contracts record < 256 ^ N.of_nat 4)%N.
 
     Definition encode (record : t) : list byte :=
       encode_uint_le 4 (time_offset record) ++
       encode_bytes 8 (symbol_extended record) ++
-      encode_bytes 1 (auction_opening_type record) ++
+      encode_bytes 1 (auction_type record) ++
       encode_uint_le 8 (price record) ++
       encode_uint_le 4 (shares_contracts record).
 
@@ -1495,14 +1495,14 @@ Module C1OptionsMulticastDepthOfBookV24129.
           | Some (symbol_extended_value, bytes) =>
               match decode_bytes 1 bytes with
               | None => None
-              | Some (auction_opening_type_value, bytes) =>
+              | Some (auction_type_value, bytes) =>
                   match decode_uint_le 8 bytes with
                   | None => None
                   | Some (price_value, bytes) =>
                       match decode_uint_le 4 bytes with
                       | None => None
                       | Some (shares_contracts_value, bytes) =>
-                          Some ({| time_offset := time_offset_value; symbol_extended := symbol_extended_value; auction_opening_type := auction_opening_type_value; price := price_value; shares_contracts := shares_contracts_value |}, bytes)
+                          Some ({| time_offset := time_offset_value; symbol_extended := symbol_extended_value; auction_type := auction_type_value; price := price_value; shares_contracts := shares_contracts_value |}, bytes)
                       end
                   end
               end
@@ -1542,7 +1542,7 @@ Module C1OptionsMulticastDepthOfBookV24129.
       time_offset : N;
       symbol : list byte;
       auction_id : N;
-      auction_notification_type : list byte;
+      auction_type : list byte;
       side : list byte;
       price : N;
       contracts : N;
@@ -1557,7 +1557,7 @@ Module C1OptionsMulticastDepthOfBookV24129.
       (time_offset record < 256 ^ N.of_nat 4)%N /\
       Datatypes.length (symbol record) = 6 /\
       (auction_id record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (auction_notification_type record) = 1 /\
+      Datatypes.length (auction_type record) = 1 /\
       Datatypes.length (side record) = 1 /\
       (price record < 256 ^ N.of_nat 8)%N /\
       (contracts record < 256 ^ N.of_nat 4)%N /\
@@ -1570,7 +1570,7 @@ Module C1OptionsMulticastDepthOfBookV24129.
       encode_uint_le 4 (time_offset record) ++
       encode_bytes 6 (symbol record) ++
       encode_uint_le 8 (auction_id record) ++
-      encode_bytes 1 (auction_notification_type record) ++
+      encode_bytes 1 (auction_type record) ++
       encode_bytes 1 (side record) ++
       encode_uint_le 8 (price record) ++
       encode_uint_le 4 (contracts record) ++
@@ -1591,7 +1591,7 @@ Module C1OptionsMulticastDepthOfBookV24129.
               | Some (auction_id_value, bytes) =>
                   match decode_bytes 1 bytes with
                   | None => None
-                  | Some (auction_notification_type_value, bytes) =>
+                  | Some (auction_type_value, bytes) =>
                       match decode_bytes 1 bytes with
                       | None => None
                       | Some (side_value, bytes) =>
@@ -1613,7 +1613,7 @@ Module C1OptionsMulticastDepthOfBookV24129.
                                               match decode_bytes 4 bytes with
                                               | None => None
                                               | Some (client_id_value, bytes) =>
-                                                  Some ({| time_offset := time_offset_value; symbol := symbol_value; auction_id := auction_id_value; auction_notification_type := auction_notification_type_value; side := side_value; price := price_value; contracts := contracts_value; customer_indicator := customer_indicator_value; participant_id := participant_id_value; auction_end_offset := auction_end_offset_value; client_id := client_id_value |}, bytes)
+                                                  Some ({| time_offset := time_offset_value; symbol := symbol_value; auction_id := auction_id_value; auction_type := auction_type_value; side := side_value; price := price_value; contracts := contracts_value; customer_indicator := customer_indicator_value; participant_id := participant_id_value; auction_end_offset := auction_end_offset_value; client_id := client_id_value |}, bytes)
                                               end
                                           end
                                       end
