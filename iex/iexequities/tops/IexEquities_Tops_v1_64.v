@@ -441,65 +441,6 @@ Module IexEquitiesTopsV164.
 
   End ShortSalePriceTestStatusMessage.
 
-  Module SecurityEventMessage.
-
-    (** The Security Event Message is used to indicate events that apply to a security *)
-    Record t := {
-      security_event : list byte;
-      timestamp : N;
-      symbol : list byte;
-    }.
-
-    (** What its fields must hold for its bytes to read back as it *)
-    Definition bounded (record : t) : Prop :=
-      Datatypes.length (security_event record) = 1 /\
-      (timestamp record < 256 ^ N.of_nat 8)%N /\
-      Datatypes.length (symbol record) = 8.
-
-    Definition encode (record : t) : list byte :=
-      encode_bytes 1 (security_event record) ++
-      encode_uint_le 8 (timestamp record) ++
-      encode_bytes 8 (symbol record).
-
-    Definition decode (bytes : list byte) : option (t * list byte) :=
-      match decode_bytes 1 bytes with
-      | None => None
-      | Some (security_event_value, bytes) =>
-          match decode_uint_le 8 bytes with
-          | None => None
-          | Some (timestamp_value, bytes) =>
-              match decode_bytes 8 bytes with
-              | None => None
-              | Some (symbol_value, bytes) =>
-                  Some ({| security_event := security_event_value; timestamp := timestamp_value; symbol := symbol_value |}, bytes)
-              end
-          end
-      end.
-
-    Theorem encode_length : forall record, Datatypes.length (encode record) = 17.
-    Proof.
-      intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length, !encode_uint_le_length. reflexivity.
-    Qed.
-
-    Theorem decode_encode :
-      forall record after, bounded record -> decode (encode record ++ after) = Some (record, after).
-    Proof.
-      intros record after bound.
-      destruct bound as [bound_0 [bound_1 bound_2]].
-      unfold decode, encode.
-      rewrite <- !app_assoc.
-      rewrite decode_encode_bytes by exact bound_0.
-      rewrite decode_encode_uint_le by exact bound_1.
-      rewrite decode_encode_bytes by exact bound_2.
-      destruct record. reflexivity.
-    Qed.
-
-    Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
-
-  End SecurityEventMessage.
-
   Module OfficialPriceMessage.
 
     (** Official Price Messages are sent for each IEX-listed security to indicate the IEX Official Opening Price and IEX Official Closing Price. *)

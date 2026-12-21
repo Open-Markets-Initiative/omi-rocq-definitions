@@ -1845,11 +1845,11 @@ Module IceFuturesBgwV70.
       side_optional : N;
       symbol_optional : N;
       cl_ord_id : N;
-      market_type_i_d_optional : N;
+      market_type_id_optional : N;
       price_optional : N;
       mass_cancel_request_type : N;
       time_in_force_optional : N;
-      on_behalf_of_sub_i_d_optional : list byte;
+      on_behalf_of_sub_id_optional : list byte;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
@@ -1859,11 +1859,11 @@ Module IceFuturesBgwV70.
       (side_optional record < 256 ^ N.of_nat 1)%N /\
       (symbol_optional record < 256 ^ N.of_nat 4)%N /\
       (cl_ord_id record < 256 ^ N.of_nat 8)%N /\
-      (market_type_i_d_optional record < 256 ^ N.of_nat 4)%N /\
+      (market_type_id_optional record < 256 ^ N.of_nat 4)%N /\
       (price_optional record < 256 ^ N.of_nat 8)%N /\
       (mass_cancel_request_type record < 256 ^ N.of_nat 1)%N /\
       (time_in_force_optional record < 256 ^ N.of_nat 1)%N /\
-      Datatypes.length (on_behalf_of_sub_i_d_optional record) = 41.
+      Datatypes.length (on_behalf_of_sub_id_optional record) = 41.
 
     Definition encode (record : t) : list byte :=
       encode_bytes 20 (originator_user_id record) ++
@@ -1871,11 +1871,11 @@ Module IceFuturesBgwV70.
       encode_uint 1 (side_optional record) ++
       encode_uint_le 4 (symbol_optional record) ++
       encode_uint_le 8 (cl_ord_id record) ++
-      encode_uint_le 4 (market_type_i_d_optional record) ++
+      encode_uint_le 4 (market_type_id_optional record) ++
       encode_uint_le 8 (price_optional record) ++
       encode_uint 1 (mass_cancel_request_type record) ++
       encode_uint 1 (time_in_force_optional record) ++
-      encode_bytes 41 (on_behalf_of_sub_i_d_optional record).
+      encode_bytes 41 (on_behalf_of_sub_id_optional record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_bytes 20 bytes with
@@ -1895,7 +1895,7 @@ Module IceFuturesBgwV70.
                       | Some (cl_ord_id_value, bytes) =>
                           match decode_uint_le 4 bytes with
                           | None => None
-                          | Some (market_type_i_d_optional_value, bytes) =>
+                          | Some (market_type_id_optional_value, bytes) =>
                               match decode_uint_le 8 bytes with
                               | None => None
                               | Some (price_optional_value, bytes) =>
@@ -1907,8 +1907,8 @@ Module IceFuturesBgwV70.
                                       | Some (time_in_force_optional_value, bytes) =>
                                           match decode_bytes 41 bytes with
                                           | None => None
-                                          | Some (on_behalf_of_sub_i_d_optional_value, bytes) =>
-                                              Some ({| originator_user_id := originator_user_id_value; ord_type_optional := ord_type_optional_value; side_optional := side_optional_value; symbol_optional := symbol_optional_value; cl_ord_id := cl_ord_id_value; market_type_i_d_optional := market_type_i_d_optional_value; price_optional := price_optional_value; mass_cancel_request_type := mass_cancel_request_type_value; time_in_force_optional := time_in_force_optional_value; on_behalf_of_sub_i_d_optional := on_behalf_of_sub_i_d_optional_value |}, bytes)
+                                          | Some (on_behalf_of_sub_id_optional_value, bytes) =>
+                                              Some ({| originator_user_id := originator_user_id_value; ord_type_optional := ord_type_optional_value; side_optional := side_optional_value; symbol_optional := symbol_optional_value; cl_ord_id := cl_ord_id_value; market_type_id_optional := market_type_id_optional_value; price_optional := price_optional_value; mass_cancel_request_type := mass_cancel_request_type_value; time_in_force_optional := time_in_force_optional_value; on_behalf_of_sub_id_optional := on_behalf_of_sub_id_optional_value |}, bytes)
                                           end
                                       end
                                   end
@@ -1960,7 +1960,7 @@ Module IceFuturesBgwV70.
       market_type_id : N;
       security_type : N;
       maturity_date : N;
-      product_i_d_optional : N;
+      product_id_optional : N;
       symbol_optional : N;
       strike_price : N;
     }.
@@ -1972,7 +1972,7 @@ Module IceFuturesBgwV70.
       (market_type_id record < 256 ^ N.of_nat 4)%N /\
       (security_type record < 256 ^ N.of_nat 1)%N /\
       (maturity_date record < 256 ^ N.of_nat 2)%N /\
-      (product_i_d_optional record < 256 ^ N.of_nat 4)%N /\
+      (product_id_optional record < 256 ^ N.of_nat 4)%N /\
       (symbol_optional record < 256 ^ N.of_nat 4)%N /\
       (strike_price record < 256 ^ N.of_nat 8)%N.
 
@@ -1982,7 +1982,7 @@ Module IceFuturesBgwV70.
       encode_uint_le 4 (market_type_id record) ++
       encode_uint 1 (security_type record) ++
       encode_uint_le 2 (maturity_date record) ++
-      encode_uint_le 4 (product_i_d_optional record) ++
+      encode_uint_le 4 (product_id_optional record) ++
       encode_uint_le 4 (symbol_optional record) ++
       encode_uint_le 8 (strike_price record).
 
@@ -2004,14 +2004,14 @@ Module IceFuturesBgwV70.
                       | Some (maturity_date_value, bytes) =>
                           match decode_uint_le 4 bytes with
                           | None => None
-                          | Some (product_i_d_optional_value, bytes) =>
+                          | Some (product_id_optional_value, bytes) =>
                               match decode_uint_le 4 bytes with
                               | None => None
                               | Some (symbol_optional_value, bytes) =>
                                   match decode_uint_le 8 bytes with
                                   | None => None
                                   | Some (strike_price_value, bytes) =>
-                                      Some ({| security_req_id := security_req_id_value; security_request_type := security_request_type_value; market_type_id := market_type_id_value; security_type := security_type_value; maturity_date := maturity_date_value; product_i_d_optional := product_i_d_optional_value; symbol_optional := symbol_optional_value; strike_price := strike_price_value |}, bytes)
+                                      Some ({| security_req_id := security_req_id_value; security_request_type := security_request_type_value; market_type_id := market_type_id_value; security_type := security_type_value; maturity_date := maturity_date_value; product_id_optional := product_id_optional_value; symbol_optional := symbol_optional_value; strike_price := strike_price_value |}, bytes)
                                   end
                               end
                           end
@@ -2050,7 +2050,7 @@ Module IceFuturesBgwV70.
 
   End SecurityDefinitionRequestCreateFlexMessage.
 
-  Module ExecIDOrderExecId.
+  Module ExecIdOrderExecId.
 
     (** ExecutionReport_NewMessage *)
     Record t := {
@@ -2107,7 +2107,7 @@ Module IceFuturesBgwV70.
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
     Proof. decide equality; solve [apply N.eq_dec]. Defined.
 
-  End ExecIDOrderExecId.
+  End ExecIdOrderExecId.
 
   Module OrigOrderId.
 
@@ -2165,7 +2165,7 @@ Module IceFuturesBgwV70.
     (** ExecutionReport_NewMessage *)
     Record t := {
       originator_user_id : list byte;
-      exec_i_d_order_exec_id : ExecIDOrderExecId.t;
+      exec_id_order_exec_id : ExecIdOrderExecId.t;
       cl_ord_id : N;
       symbol : N;
       ord_type : N;
@@ -2182,7 +2182,7 @@ Module IceFuturesBgwV70.
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       Datatypes.length (originator_user_id record) = 20 /\
-      ExecIDOrderExecId.bounded (exec_i_d_order_exec_id record) /\
+      ExecIdOrderExecId.bounded (exec_id_order_exec_id record) /\
       (cl_ord_id record < 256 ^ N.of_nat 8)%N /\
       (symbol record < 256 ^ N.of_nat 4)%N /\
       (ord_type record < 256 ^ N.of_nat 1)%N /\
@@ -2197,7 +2197,7 @@ Module IceFuturesBgwV70.
 
     Definition encode (record : t) : list byte :=
       encode_bytes 20 (originator_user_id record) ++
-      ExecIDOrderExecId.encode (exec_i_d_order_exec_id record) ++
+      ExecIdOrderExecId.encode (exec_id_order_exec_id record) ++
       encode_uint_le 8 (cl_ord_id record) ++
       encode_uint_le 4 (symbol record) ++
       encode_uint 1 (ord_type record) ++
@@ -2214,9 +2214,9 @@ Module IceFuturesBgwV70.
       match decode_bytes 20 bytes with
       | None => None
       | Some (originator_user_id_value, bytes) =>
-          match ExecIDOrderExecId.decode bytes with
+          match ExecIdOrderExecId.decode bytes with
           | None => None
-          | Some (exec_i_d_order_exec_id_value, bytes) =>
+          | Some (exec_id_order_exec_id_value, bytes) =>
               match decode_uint_le 8 bytes with
               | None => None
               | Some (cl_ord_id_value, bytes) =>
@@ -2250,7 +2250,7 @@ Module IceFuturesBgwV70.
                                                       match decode_bytes 30 bytes with
                                                       | None => None
                                                       | Some (memo_value, bytes) =>
-                                                          Some ({| originator_user_id := originator_user_id_value; exec_i_d_order_exec_id := exec_i_d_order_exec_id_value; cl_ord_id := cl_ord_id_value; symbol := symbol_value; ord_type := ord_type_value; side := side_value; orig_order_id := orig_order_id_value; leaves_qty := leaves_qty_value; price_optional := price_optional_value; me_acceptance_time := me_acceptance_time_value; time_priority := time_priority_value; order_status := order_status_value; memo := memo_value |}, bytes)
+                                                          Some ({| originator_user_id := originator_user_id_value; exec_id_order_exec_id := exec_id_order_exec_id_value; cl_ord_id := cl_ord_id_value; symbol := symbol_value; ord_type := ord_type_value; side := side_value; orig_order_id := orig_order_id_value; leaves_qty := leaves_qty_value; price_optional := price_optional_value; me_acceptance_time := me_acceptance_time_value; time_priority := time_priority_value; order_status := order_status_value; memo := memo_value |}, bytes)
                                                       end
                                                   end
                                               end
@@ -2268,7 +2268,7 @@ Module IceFuturesBgwV70.
     Theorem encode_length : forall record, Datatypes.length (encode record) = 133.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length, !ExecIDOrderExecId.encode_length, !encode_uint_le_length, !encode_uint_length, !OrigOrderId.encode_length. reflexivity.
+      rewrite !length_app, !encode_bytes_length, !ExecIdOrderExecId.encode_length, !encode_uint_le_length, !encode_uint_length, !OrigOrderId.encode_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
@@ -2279,7 +2279,7 @@ Module IceFuturesBgwV70.
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_bytes by exact bound_0.
-      rewrite ExecIDOrderExecId.decode_encode by exact bound_1.
+      rewrite ExecIdOrderExecId.decode_encode by exact bound_1.
       rewrite decode_encode_uint_le by exact bound_2.
       rewrite decode_encode_uint_le by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
@@ -2295,7 +2295,7 @@ Module IceFuturesBgwV70.
     Qed.
 
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExecIDOrderExecId.eq_dec | apply OrigOrderId.eq_dec]. Defined.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExecIdOrderExecId.eq_dec | apply OrigOrderId.eq_dec]. Defined.
 
   End ExecutionReportNewMessage.
 
@@ -2304,58 +2304,58 @@ Module IceFuturesBgwV70.
     (** ExecutionReport_CancelMessage *)
     Record t := {
       originator_user_id : list byte;
-      exec_i_d_order_exec_id : ExecIDOrderExecId.t;
+      exec_id_order_exec_id : ExecIdOrderExecId.t;
       cl_ord_id : N;
       symbol : N;
       ord_type : N;
       side : N;
       orig_order_id : OrigOrderId.t;
-      orig_cl_ord_i_d_optional : N;
+      orig_cl_ord_id_optional : N;
       me_acceptance_time : N;
       exchange_code : N;
       cancel_reason : N;
-      cross_i_d_optional : N;
+      cross_id_optional : N;
       text : list byte;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       Datatypes.length (originator_user_id record) = 20 /\
-      ExecIDOrderExecId.bounded (exec_i_d_order_exec_id record) /\
+      ExecIdOrderExecId.bounded (exec_id_order_exec_id record) /\
       (cl_ord_id record < 256 ^ N.of_nat 8)%N /\
       (symbol record < 256 ^ N.of_nat 4)%N /\
       (ord_type record < 256 ^ N.of_nat 1)%N /\
       (side record < 256 ^ N.of_nat 1)%N /\
       OrigOrderId.bounded (orig_order_id record) /\
-      (orig_cl_ord_i_d_optional record < 256 ^ N.of_nat 8)%N /\
+      (orig_cl_ord_id_optional record < 256 ^ N.of_nat 8)%N /\
       (me_acceptance_time record < 256 ^ N.of_nat 8)%N /\
       (exchange_code record < 256 ^ N.of_nat 4)%N /\
       (cancel_reason record < 256 ^ N.of_nat 1)%N /\
-      (cross_i_d_optional record < 256 ^ N.of_nat 8)%N /\
+      (cross_id_optional record < 256 ^ N.of_nat 8)%N /\
       Datatypes.length (text record) = 100.
 
     Definition encode (record : t) : list byte :=
       encode_bytes 20 (originator_user_id record) ++
-      ExecIDOrderExecId.encode (exec_i_d_order_exec_id record) ++
+      ExecIdOrderExecId.encode (exec_id_order_exec_id record) ++
       encode_uint_le 8 (cl_ord_id record) ++
       encode_uint_le 4 (symbol record) ++
       encode_uint 1 (ord_type record) ++
       encode_uint 1 (side record) ++
       OrigOrderId.encode (orig_order_id record) ++
-      encode_uint_le 8 (orig_cl_ord_i_d_optional record) ++
+      encode_uint_le 8 (orig_cl_ord_id_optional record) ++
       encode_uint_le 8 (me_acceptance_time record) ++
       encode_uint_le 4 (exchange_code record) ++
       encode_uint 1 (cancel_reason record) ++
-      encode_uint_le 8 (cross_i_d_optional record) ++
+      encode_uint_le 8 (cross_id_optional record) ++
       encode_bytes 100 (text record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_bytes 20 bytes with
       | None => None
       | Some (originator_user_id_value, bytes) =>
-          match ExecIDOrderExecId.decode bytes with
+          match ExecIdOrderExecId.decode bytes with
           | None => None
-          | Some (exec_i_d_order_exec_id_value, bytes) =>
+          | Some (exec_id_order_exec_id_value, bytes) =>
               match decode_uint_le 8 bytes with
               | None => None
               | Some (cl_ord_id_value, bytes) =>
@@ -2373,7 +2373,7 @@ Module IceFuturesBgwV70.
                               | Some (orig_order_id_value, bytes) =>
                                   match decode_uint_le 8 bytes with
                                   | None => None
-                                  | Some (orig_cl_ord_i_d_optional_value, bytes) =>
+                                  | Some (orig_cl_ord_id_optional_value, bytes) =>
                                       match decode_uint_le 8 bytes with
                                       | None => None
                                       | Some (me_acceptance_time_value, bytes) =>
@@ -2385,11 +2385,11 @@ Module IceFuturesBgwV70.
                                               | Some (cancel_reason_value, bytes) =>
                                                   match decode_uint_le 8 bytes with
                                                   | None => None
-                                                  | Some (cross_i_d_optional_value, bytes) =>
+                                                  | Some (cross_id_optional_value, bytes) =>
                                                       match decode_bytes 100 bytes with
                                                       | None => None
                                                       | Some (text_value, bytes) =>
-                                                          Some ({| originator_user_id := originator_user_id_value; exec_i_d_order_exec_id := exec_i_d_order_exec_id_value; cl_ord_id := cl_ord_id_value; symbol := symbol_value; ord_type := ord_type_value; side := side_value; orig_order_id := orig_order_id_value; orig_cl_ord_i_d_optional := orig_cl_ord_i_d_optional_value; me_acceptance_time := me_acceptance_time_value; exchange_code := exchange_code_value; cancel_reason := cancel_reason_value; cross_i_d_optional := cross_i_d_optional_value; text := text_value |}, bytes)
+                                                          Some ({| originator_user_id := originator_user_id_value; exec_id_order_exec_id := exec_id_order_exec_id_value; cl_ord_id := cl_ord_id_value; symbol := symbol_value; ord_type := ord_type_value; side := side_value; orig_order_id := orig_order_id_value; orig_cl_ord_id_optional := orig_cl_ord_id_optional_value; me_acceptance_time := me_acceptance_time_value; exchange_code := exchange_code_value; cancel_reason := cancel_reason_value; cross_id_optional := cross_id_optional_value; text := text_value |}, bytes)
                                                       end
                                                   end
                                               end
@@ -2407,7 +2407,7 @@ Module IceFuturesBgwV70.
     Theorem encode_length : forall record, Datatypes.length (encode record) = 199.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length, !ExecIDOrderExecId.encode_length, !encode_uint_le_length, !encode_uint_length, !OrigOrderId.encode_length. reflexivity.
+      rewrite !length_app, !encode_bytes_length, !ExecIdOrderExecId.encode_length, !encode_uint_le_length, !encode_uint_length, !OrigOrderId.encode_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
@@ -2418,7 +2418,7 @@ Module IceFuturesBgwV70.
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_bytes by exact bound_0.
-      rewrite ExecIDOrderExecId.decode_encode by exact bound_1.
+      rewrite ExecIdOrderExecId.decode_encode by exact bound_1.
       rewrite decode_encode_uint_le by exact bound_2.
       rewrite decode_encode_uint_le by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
@@ -2434,7 +2434,7 @@ Module IceFuturesBgwV70.
     Qed.
 
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExecIDOrderExecId.eq_dec | apply OrigOrderId.eq_dec]. Defined.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExecIdOrderExecId.eq_dec | apply OrigOrderId.eq_dec]. Defined.
 
   End ExecutionReportCancelMessage.
 
@@ -2443,13 +2443,13 @@ Module IceFuturesBgwV70.
     (** ExecutionReport_RejectMessage *)
     Record t := {
       originator_user_id : list byte;
-      exec_i_d_order_exec_id : ExecIDOrderExecId.t;
+      exec_id_order_exec_id : ExecIdOrderExecId.t;
       cl_ord_id : N;
       symbol : N;
       ord_type_optional : N;
       side : N;
       orig_order_id : OrigOrderId.t;
-      orig_cl_ord_i_d_optional : N;
+      orig_cl_ord_id_optional : N;
       order_status : N;
       reject_response_to : N;
       reject_reason : N;
@@ -2461,13 +2461,13 @@ Module IceFuturesBgwV70.
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       Datatypes.length (originator_user_id record) = 20 /\
-      ExecIDOrderExecId.bounded (exec_i_d_order_exec_id record) /\
+      ExecIdOrderExecId.bounded (exec_id_order_exec_id record) /\
       (cl_ord_id record < 256 ^ N.of_nat 8)%N /\
       (symbol record < 256 ^ N.of_nat 4)%N /\
       (ord_type_optional record < 256 ^ N.of_nat 1)%N /\
       (side record < 256 ^ N.of_nat 1)%N /\
       OrigOrderId.bounded (orig_order_id record) /\
-      (orig_cl_ord_i_d_optional record < 256 ^ N.of_nat 8)%N /\
+      (orig_cl_ord_id_optional record < 256 ^ N.of_nat 8)%N /\
       (order_status record < 256 ^ N.of_nat 1)%N /\
       (reject_response_to record < 256 ^ N.of_nat 1)%N /\
       (reject_reason record < 256 ^ N.of_nat 1)%N /\
@@ -2477,13 +2477,13 @@ Module IceFuturesBgwV70.
 
     Definition encode (record : t) : list byte :=
       encode_bytes 20 (originator_user_id record) ++
-      ExecIDOrderExecId.encode (exec_i_d_order_exec_id record) ++
+      ExecIdOrderExecId.encode (exec_id_order_exec_id record) ++
       encode_uint_le 8 (cl_ord_id record) ++
       encode_uint_le 4 (symbol record) ++
       encode_uint 1 (ord_type_optional record) ++
       encode_uint 1 (side record) ++
       OrigOrderId.encode (orig_order_id record) ++
-      encode_uint_le 8 (orig_cl_ord_i_d_optional record) ++
+      encode_uint_le 8 (orig_cl_ord_id_optional record) ++
       encode_uint 1 (order_status record) ++
       encode_uint 1 (reject_response_to record) ++
       encode_uint 1 (reject_reason record) ++
@@ -2495,9 +2495,9 @@ Module IceFuturesBgwV70.
       match decode_bytes 20 bytes with
       | None => None
       | Some (originator_user_id_value, bytes) =>
-          match ExecIDOrderExecId.decode bytes with
+          match ExecIdOrderExecId.decode bytes with
           | None => None
-          | Some (exec_i_d_order_exec_id_value, bytes) =>
+          | Some (exec_id_order_exec_id_value, bytes) =>
               match decode_uint_le 8 bytes with
               | None => None
               | Some (cl_ord_id_value, bytes) =>
@@ -2515,7 +2515,7 @@ Module IceFuturesBgwV70.
                               | Some (orig_order_id_value, bytes) =>
                                   match decode_uint_le 8 bytes with
                                   | None => None
-                                  | Some (orig_cl_ord_i_d_optional_value, bytes) =>
+                                  | Some (orig_cl_ord_id_optional_value, bytes) =>
                                       match decode_uint 1 bytes with
                                       | None => None
                                       | Some (order_status_value, bytes) =>
@@ -2534,7 +2534,7 @@ Module IceFuturesBgwV70.
                                                           match decode_bytes 100 bytes with
                                                           | None => None
                                                           | Some (text_value, bytes) =>
-                                                              Some ({| originator_user_id := originator_user_id_value; exec_i_d_order_exec_id := exec_i_d_order_exec_id_value; cl_ord_id := cl_ord_id_value; symbol := symbol_value; ord_type_optional := ord_type_optional_value; side := side_value; orig_order_id := orig_order_id_value; orig_cl_ord_i_d_optional := orig_cl_ord_i_d_optional_value; order_status := order_status_value; reject_response_to := reject_response_to_value; reject_reason := reject_reason_value; exchange_code := exchange_code_value; memo := memo_value; text := text_value |}, bytes)
+                                                              Some ({| originator_user_id := originator_user_id_value; exec_id_order_exec_id := exec_id_order_exec_id_value; cl_ord_id := cl_ord_id_value; symbol := symbol_value; ord_type_optional := ord_type_optional_value; side := side_value; orig_order_id := orig_order_id_value; orig_cl_ord_id_optional := orig_cl_ord_id_optional_value; order_status := order_status_value; reject_response_to := reject_response_to_value; reject_reason := reject_reason_value; exchange_code := exchange_code_value; memo := memo_value; text := text_value |}, bytes)
                                                           end
                                                       end
                                                   end
@@ -2553,7 +2553,7 @@ Module IceFuturesBgwV70.
     Theorem encode_length : forall record, Datatypes.length (encode record) = 215.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length, !ExecIDOrderExecId.encode_length, !encode_uint_le_length, !encode_uint_length, !OrigOrderId.encode_length. reflexivity.
+      rewrite !length_app, !encode_bytes_length, !ExecIdOrderExecId.encode_length, !encode_uint_le_length, !encode_uint_length, !OrigOrderId.encode_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
@@ -2564,7 +2564,7 @@ Module IceFuturesBgwV70.
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_bytes by exact bound_0.
-      rewrite ExecIDOrderExecId.decode_encode by exact bound_1.
+      rewrite ExecIdOrderExecId.decode_encode by exact bound_1.
       rewrite decode_encode_uint_le by exact bound_2.
       rewrite decode_encode_uint_le by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
@@ -2581,7 +2581,7 @@ Module IceFuturesBgwV70.
     Qed.
 
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExecIDOrderExecId.eq_dec | apply OrigOrderId.eq_dec]. Defined.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExecIdOrderExecId.eq_dec | apply OrigOrderId.eq_dec]. Defined.
 
   End ExecutionReportRejectMessage.
 
@@ -2590,7 +2590,7 @@ Module IceFuturesBgwV70.
     (** ExecutionReport_SnapshotMessage *)
     Record t := {
       originator_user_id : list byte;
-      exec_i_d_order_exec_id : ExecIDOrderExecId.t;
+      exec_id_order_exec_id : ExecIdOrderExecId.t;
       cl_ord_id : N;
       symbol : N;
       ord_type : N;
@@ -2628,14 +2628,14 @@ Module IceFuturesBgwV70.
       memo : list byte;
       allocation_account : list byte;
       on_behalf_of_comp_id : list byte;
-      on_behalf_of_sub_i_d_optional : list byte;
-      on_behalf_of_location_i_d_optional : list byte;
+      on_behalf_of_sub_id_optional : list byte;
+      on_behalf_of_location_id_optional : list byte;
     }.
 
     (** What its fields must hold for its bytes to read back as it *)
     Definition bounded (record : t) : Prop :=
       Datatypes.length (originator_user_id record) = 20 /\
-      ExecIDOrderExecId.bounded (exec_i_d_order_exec_id record) /\
+      ExecIdOrderExecId.bounded (exec_id_order_exec_id record) /\
       (cl_ord_id record < 256 ^ N.of_nat 8)%N /\
       (symbol record < 256 ^ N.of_nat 4)%N /\
       (ord_type record < 256 ^ N.of_nat 1)%N /\
@@ -2673,12 +2673,12 @@ Module IceFuturesBgwV70.
       Datatypes.length (memo record) = 30 /\
       Datatypes.length (allocation_account record) = 20 /\
       Datatypes.length (on_behalf_of_comp_id record) = 41 /\
-      Datatypes.length (on_behalf_of_sub_i_d_optional record) = 41 /\
-      Datatypes.length (on_behalf_of_location_i_d_optional record) = 41.
+      Datatypes.length (on_behalf_of_sub_id_optional record) = 41 /\
+      Datatypes.length (on_behalf_of_location_id_optional record) = 41.
 
     Definition encode (record : t) : list byte :=
       encode_bytes 20 (originator_user_id record) ++
-      ExecIDOrderExecId.encode (exec_i_d_order_exec_id record) ++
+      ExecIdOrderExecId.encode (exec_id_order_exec_id record) ++
       encode_uint_le 8 (cl_ord_id record) ++
       encode_uint_le 4 (symbol record) ++
       encode_uint 1 (ord_type record) ++
@@ -2716,16 +2716,16 @@ Module IceFuturesBgwV70.
       encode_bytes 30 (memo record) ++
       encode_bytes 20 (allocation_account record) ++
       encode_bytes 41 (on_behalf_of_comp_id record) ++
-      encode_bytes 41 (on_behalf_of_sub_i_d_optional record) ++
-      encode_bytes 41 (on_behalf_of_location_i_d_optional record).
+      encode_bytes 41 (on_behalf_of_sub_id_optional record) ++
+      encode_bytes 41 (on_behalf_of_location_id_optional record).
 
     Definition decode (bytes : list byte) : option (t * list byte) :=
       match decode_bytes 20 bytes with
       | None => None
       | Some (originator_user_id_value, bytes) =>
-          match ExecIDOrderExecId.decode bytes with
+          match ExecIdOrderExecId.decode bytes with
           | None => None
-          | Some (exec_i_d_order_exec_id_value, bytes) =>
+          | Some (exec_id_order_exec_id_value, bytes) =>
               match decode_uint_le 8 bytes with
               | None => None
               | Some (cl_ord_id_value, bytes) =>
@@ -2839,11 +2839,11 @@ Module IceFuturesBgwV70.
                                                                                                                                                               | Some (on_behalf_of_comp_id_value, bytes) =>
                                                                                                                                                                   match decode_bytes 41 bytes with
                                                                                                                                                                   | None => None
-                                                                                                                                                                  | Some (on_behalf_of_sub_i_d_optional_value, bytes) =>
+                                                                                                                                                                  | Some (on_behalf_of_sub_id_optional_value, bytes) =>
                                                                                                                                                                       match decode_bytes 41 bytes with
                                                                                                                                                                       | None => None
-                                                                                                                                                                      | Some (on_behalf_of_location_i_d_optional_value, bytes) =>
-                                                                                                                                                                          Some ({| originator_user_id := originator_user_id_value; exec_i_d_order_exec_id := exec_i_d_order_exec_id_value; cl_ord_id := cl_ord_id_value; symbol := symbol_value; ord_type := ord_type_value; side := side_value; orig_order_id := orig_order_id_value; max_show := max_show_value; leaves_qty := leaves_qty_value; cum_qty := cum_qty_value; price_optional := price_optional_value; stop_px := stop_px_value; expire_date := expire_date_value; time_priority := time_priority_value; time_in_force := time_in_force_value; order_status := order_status_value; order_state := order_state_value; give_up_clearing_firm := give_up_clearing_firm_value; clearing_firm_optional := clearing_firm_optional_value; direct_electronic_access := direct_electronic_access_value; trading_capacity := trading_capacity_value; liquidity_provision := liquidity_provision_value; commodity_deriv_indicator := commodity_deriv_indicator_value; investment_decision := investment_decision_value; execution_decision := execution_decision_value; client_id_code := client_id_code_value; mifid_id := mifid_id_value; self_match_prevention_id := self_match_prevention_id_value; self_match_prevention_instruction := self_match_prevention_instruction_value; manual_order_indicator := manual_order_indicator_value; exec_inst := exec_inst_value; cust_order_handling_inst := cust_order_handling_inst_value; position_effect := position_effect_value; alloc_handl_inst := alloc_handl_inst_value; clearing_account_optional := clearing_account_optional_value; customer_account_ref_id := customer_account_ref_id_value; memo := memo_value; allocation_account := allocation_account_value; on_behalf_of_comp_id := on_behalf_of_comp_id_value; on_behalf_of_sub_i_d_optional := on_behalf_of_sub_i_d_optional_value; on_behalf_of_location_i_d_optional := on_behalf_of_location_i_d_optional_value |}, bytes)
+                                                                                                                                                                      | Some (on_behalf_of_location_id_optional_value, bytes) =>
+                                                                                                                                                                          Some ({| originator_user_id := originator_user_id_value; exec_id_order_exec_id := exec_id_order_exec_id_value; cl_ord_id := cl_ord_id_value; symbol := symbol_value; ord_type := ord_type_value; side := side_value; orig_order_id := orig_order_id_value; max_show := max_show_value; leaves_qty := leaves_qty_value; cum_qty := cum_qty_value; price_optional := price_optional_value; stop_px := stop_px_value; expire_date := expire_date_value; time_priority := time_priority_value; time_in_force := time_in_force_value; order_status := order_status_value; order_state := order_state_value; give_up_clearing_firm := give_up_clearing_firm_value; clearing_firm_optional := clearing_firm_optional_value; direct_electronic_access := direct_electronic_access_value; trading_capacity := trading_capacity_value; liquidity_provision := liquidity_provision_value; commodity_deriv_indicator := commodity_deriv_indicator_value; investment_decision := investment_decision_value; execution_decision := execution_decision_value; client_id_code := client_id_code_value; mifid_id := mifid_id_value; self_match_prevention_id := self_match_prevention_id_value; self_match_prevention_instruction := self_match_prevention_instruction_value; manual_order_indicator := manual_order_indicator_value; exec_inst := exec_inst_value; cust_order_handling_inst := cust_order_handling_inst_value; position_effect := position_effect_value; alloc_handl_inst := alloc_handl_inst_value; clearing_account_optional := clearing_account_optional_value; customer_account_ref_id := customer_account_ref_id_value; memo := memo_value; allocation_account := allocation_account_value; on_behalf_of_comp_id := on_behalf_of_comp_id_value; on_behalf_of_sub_id_optional := on_behalf_of_sub_id_optional_value; on_behalf_of_location_id_optional := on_behalf_of_location_id_optional_value |}, bytes)
                                                                                                                                                                       end
                                                                                                                                                                   end
                                                                                                                                                               end
@@ -2889,7 +2889,7 @@ Module IceFuturesBgwV70.
     Theorem encode_length : forall record, Datatypes.length (encode record) = 380.
     Proof.
       intros record. unfold encode.
-      rewrite !length_app, !encode_bytes_length, !ExecIDOrderExecId.encode_length, !encode_uint_le_length, !encode_uint_length, !OrigOrderId.encode_length. reflexivity.
+      rewrite !length_app, !encode_bytes_length, !ExecIdOrderExecId.encode_length, !encode_uint_le_length, !encode_uint_length, !OrigOrderId.encode_length. reflexivity.
     Qed.
 
     Theorem decode_encode :
@@ -2900,7 +2900,7 @@ Module IceFuturesBgwV70.
       unfold decode, encode.
       rewrite <- !app_assoc.
       rewrite decode_encode_bytes by exact bound_0.
-      rewrite ExecIDOrderExecId.decode_encode by exact bound_1.
+      rewrite ExecIdOrderExecId.decode_encode by exact bound_1.
       rewrite decode_encode_uint_le by exact bound_2.
       rewrite decode_encode_uint_le by exact bound_3.
       rewrite decode_encode_uint by exact bound_4.
@@ -2944,7 +2944,7 @@ Module IceFuturesBgwV70.
     Qed.
 
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
-    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExecIDOrderExecId.eq_dec | apply OrigOrderId.eq_dec]. Defined.
+    Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec) | apply ExecIdOrderExecId.eq_dec | apply OrigOrderId.eq_dec]. Defined.
 
   End ExecutionReportSnapshotMessage.
 
@@ -3154,7 +3154,7 @@ Module IceFuturesBgwV70.
       symbol_optional : N;
       cl_ord_id : N;
       transact_time : N;
-      market_type_i_d_optional : N;
+      market_type_id_optional : N;
       mass_cancel_request_type : N;
       mass_cancel_response : N;
       mass_cancel_reject_reason : N;
@@ -3168,7 +3168,7 @@ Module IceFuturesBgwV70.
       (symbol_optional record < 256 ^ N.of_nat 4)%N /\
       (cl_ord_id record < 256 ^ N.of_nat 8)%N /\
       (transact_time record < 256 ^ N.of_nat 8)%N /\
-      (market_type_i_d_optional record < 256 ^ N.of_nat 4)%N /\
+      (market_type_id_optional record < 256 ^ N.of_nat 4)%N /\
       (mass_cancel_request_type record < 256 ^ N.of_nat 1)%N /\
       (mass_cancel_response record < 256 ^ N.of_nat 1)%N /\
       (mass_cancel_reject_reason record < 256 ^ N.of_nat 1)%N /\
@@ -3180,7 +3180,7 @@ Module IceFuturesBgwV70.
       encode_uint_le 4 (symbol_optional record) ++
       encode_uint_le 8 (cl_ord_id record) ++
       encode_uint_le 8 (transact_time record) ++
-      encode_uint_le 4 (market_type_i_d_optional record) ++
+      encode_uint_le 4 (market_type_id_optional record) ++
       encode_uint 1 (mass_cancel_request_type record) ++
       encode_uint 1 (mass_cancel_response record) ++
       encode_uint 1 (mass_cancel_reject_reason record) ++
@@ -3202,7 +3202,7 @@ Module IceFuturesBgwV70.
                   | Some (transact_time_value, bytes) =>
                       match decode_uint_le 4 bytes with
                       | None => None
-                      | Some (market_type_i_d_optional_value, bytes) =>
+                      | Some (market_type_id_optional_value, bytes) =>
                           match decode_uint 1 bytes with
                           | None => None
                           | Some (mass_cancel_request_type_value, bytes) =>
@@ -3218,7 +3218,7 @@ Module IceFuturesBgwV70.
                                           match decode_bytes 100 bytes with
                                           | None => None
                                           | Some (text_value, bytes) =>
-                                              Some ({| originator_user_id := originator_user_id_value; symbol_optional := symbol_optional_value; cl_ord_id := cl_ord_id_value; transact_time := transact_time_value; market_type_i_d_optional := market_type_i_d_optional_value; mass_cancel_request_type := mass_cancel_request_type_value; mass_cancel_response := mass_cancel_response_value; mass_cancel_reject_reason := mass_cancel_reject_reason_value; exchange_code := exchange_code_value; text := text_value |}, bytes)
+                                              Some ({| originator_user_id := originator_user_id_value; symbol_optional := symbol_optional_value; cl_ord_id := cl_ord_id_value; transact_time := transact_time_value; market_type_id_optional := market_type_id_optional_value; mass_cancel_request_type := mass_cancel_request_type_value; mass_cancel_response := mass_cancel_response_value; mass_cancel_reject_reason := mass_cancel_reject_reason_value; exchange_code := exchange_code_value; text := text_value |}, bytes)
                                           end
                                       end
                                   end

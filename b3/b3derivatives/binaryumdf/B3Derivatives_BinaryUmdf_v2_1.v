@@ -452,7 +452,7 @@ Module B3DerivativesBinaryUmdfV21.
 
   End GroupSizeEncoding.
 
-  Module SnapshotFullRefreshHeader30Message.
+  Module SnapshotFullRefreshHeaderMessage.
 
     (** SnapshotFullRefresh_Header_30Message *)
     Record t := {
@@ -557,9 +557,9 @@ Module B3DerivativesBinaryUmdfV21.
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
-  End SnapshotFullRefreshHeader30Message.
+  End SnapshotFullRefreshHeaderMessage.
 
-  Module ExecutionSummary55Message.
+  Module ExecutionSummaryMessage.
 
     (** ExecutionSummary_55Message *)
     Record t := {
@@ -680,6 +680,6 @@ Module B3DerivativesBinaryUmdfV21.
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
     Proof. decide equality; solve [apply N.eq_dec | apply (list_eq_dec Byte.byte_eq_dec)]. Defined.
 
-  End ExecutionSummary55Message.
+  End ExecutionSummaryMessage.
 
 End B3DerivativesBinaryUmdfV21.

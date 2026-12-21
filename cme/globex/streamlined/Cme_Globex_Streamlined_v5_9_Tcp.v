@@ -1312,7 +1312,7 @@ Module CmeGlobexStreamlinedV59Tcp.
 
   End LegContractMultiplier.
 
-  Module PV01.
+  Module Pv01.
 
     (** Number of entries in Market Data message. *)
     Record t := {
@@ -1361,9 +1361,9 @@ Module CmeGlobexStreamlinedV59Tcp.
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
     Proof. decide equality; solve [apply N.eq_dec]. Defined.
 
-  End PV01.
+  End Pv01.
 
-  Module DV01.
+  Module Dv01.
 
     (** Number of entries in Market Data message. *)
     Record t := {
@@ -1412,7 +1412,7 @@ Module CmeGlobexStreamlinedV59Tcp.
     Definition eq_dec : forall left right : t, {left = right} + {left <> right}.
     Proof. decide equality; solve [apply N.eq_dec]. Defined.
 
-  End DV01.
+  End Dv01.
 
   Module SettlementNpv.
 
